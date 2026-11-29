@@ -2,6 +2,10 @@
 
 Every version `plugin.toml` names has a section here. When that version reaches `main`, CI publishes the section as the GitHub release, and installed copies of the plugin show it.
 
+## 0.6.2
+
+- The limit widgets' dots line up again: Tern's widget bar now uses a proportional font, which split dots between two colors, so their text keeps the terminal's monospace font.
+
 ## 0.6.1
 
 - The provider's icon shows on the 5h widget only: wk and Fable, placed beside it, no longer repeat it (Codex wk too).

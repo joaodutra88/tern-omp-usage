@@ -466,7 +466,8 @@ local LIMITS = {
 }
 
 -- "5h ●●●●● 46%" and the CSS that colors it: one text, so one gradient clipped to it with hard stops where the
--- characters meet. The widget bar's font is monospace and every character here takes one cell.
+-- characters meet. That needs one cell per character, and the widget bar's font is sans (Tern 0.9.38), so the rule
+-- sets the terminal's monospace font.
 local function dots(id: string, window: string, f: number, up: boolean): (string, string)
 	local filled = math.clamp(math.ceil(f * DOTS), 0, DOTS)
 	local share = string.format("%d%%", pct(f)) .. (if up then "↑" else "")
@@ -484,7 +485,8 @@ local function dots(id: string, window: string, f: number, up: boolean): (string
 	end
 	return text,
 		string.format(
-			"#widgetbar .wg[data-widget='omp-usage/%s'] .wg-v { background-image: linear-gradient(90deg, %s); "
+			"#widgetbar .wg[data-widget='omp-usage/%s'] .wg-v { font-family: var(--code-font, var(--tv-font, var(--mono))); "
+				.. "background-image: linear-gradient(90deg, %s); "
 				.. "-webkit-background-clip: text; background-clip: text; color: transparent; }",
 			id,
 			table.concat(stops, ", ")
