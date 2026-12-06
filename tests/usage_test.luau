@@ -426,7 +426,9 @@ local five_rule = rule_of("line-5h")
 expect(has(five_rule, "--n: 2") and has(five_rule, "--u1: 0.9000") and has(five_rule, "--u2: 0.2000"), "the lines take each account's share", five_rule)
 expect(has(five_rule, "--p1: 1.0000") and has(five_rule, "--pv1: var(--ou-cut)") and has(five_rule, "--c1: var(--ou-out)"), "a pace past 100% draws the red cut", five_rule)
 expect(has(five_rule, "--p2: 0.2505") and has(five_rule, "--c2: var(--ou-ok)"), "the preview ends where the pace lands", five_rule)
-expect(has(five_rule, "--e1: 0.7983"), "the mark is the share of the window gone", five_rule)
+-- os.time() has whole seconds, so a second may tick between now_ms and the render: 0.7983 or 0.7984.
+local mark = tonumber(string.match(five_rule, "%-%-e1: ([%d.]+)"))
+expect(mark ~= nil and math.abs(mark - 0.7983) <= 0.0002, "the mark is the share of the window gone", five_rule)
 expect(v["line-fable"].text == "Fable 10%" and has(rule_of("line-fable"), "--n: 1") and not has(rule_of("line-fable"), "--on2"), "Fable draws one line when one account has it", v["line-fable"].text)
 local rows = v["line-5h"].card
 expect(rows[1].label == "Max 5x" and rows[1].text == "90% used · resets in 1h00m", "the card's first row is the account's share and reset", rows[1].text)
