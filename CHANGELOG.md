@@ -2,6 +2,12 @@
 
 Every version `plugin.toml` names has a section here. When that version reaches `main`, CI publishes the section as the GitHub release, and installed copies of the plugin show it.
 
+## 0.7.0
+
+- Every Claude account omp is signed in to shows: with two or more, each limit widget draws one run of dots per account (`5h ●●●●● 40% · ●●●●● 10%`), in omp's order, and its card has a row per plan with the share and the reset. Before, only the first account showed.
+- With several accounts, **Work-week budget** and **Forecast** read the pool (each window's mean share across the accounts), and alerts name the plan (`Claude Team 5x wk is locked`).
+- New palette setting **OMP usage: omp profile…**: Tern starts omp without your shell's `OMP_PROFILE`, so the widgets read omp's default profile; pick the profile your accounts live in, and the limits, tokens, cost and dashboard follow it.
+
 ## 0.6.2
 
 - The limit widgets' dots line up again: Tern's widget bar now uses a proportional font, which split dots between two colors, so their text keeps the terminal's monospace font.

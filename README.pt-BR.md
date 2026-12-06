@@ -36,7 +36,7 @@ Posicione-os pela paleta › **Edit widgets…**, na ordem que quiser. Todos sã
 
 | Widget | Aparência | Significado |
 |---|---|---|
-| **Claude 5h**, **Claude wk**, **Claude Fable** | `5h ●●○○○ 40%` | Parte da janela já usada: cinco bolinhas enchem do verde ao vermelho, e a porcentagem fica na cor da última bolinha alcançada, vermelha a partir do limite do selo vermelho (80%, a menos que você mude). `↑` quando subiu 3 pontos ou mais desde a última leitura, 5 minutos antes. Em 100% mostra `LOCKED` com o tempo até liberar. O card traz a parte usada, o reset e, a partir de 10 minutos de janela, quando ela acaba no ritmo médio até agora, com o veredito: o reset vem antes, ou ela acaba tanto tempo antes dele. Só o 5h leva o ícone do provedor. Fable só aparece quando o seu plano tem. |
+| **Claude 5h**, **Claude wk**, **Claude Fable** | `5h ●●○○○ 40%` | Parte da janela já usada: cinco bolinhas enchem do verde ao vermelho, e a porcentagem fica na cor da última bolinha alcançada, vermelha a partir do limite do selo vermelho (80%, a menos que você mude). `↑` quando subiu 3 pontos ou mais desde a última leitura, 5 minutos antes. Em 100% mostra `LOCKED` com o tempo até liberar. O card traz a parte usada, o reset e, a partir de 10 minutos de janela, quando ela acaba no ritmo médio até agora, com o veredito: o reset vem antes, ou ela acaba tanto tempo antes dele. Só o 5h leva o ícone do provedor. Fable só aparece quando o seu plano tem. Com duas ou mais contas Claude no omp, uma fileira de bolinhas por conta (`5h ●○○○○ 9% · ●○○○○ 10%`, na ordem do omp), e o card traz uma linha por plano com o uso e o reset. |
 | **Codex 5h**, **Codex wk** | `5h ●●○○○ 25%` | Parte das suas contas do Codex vinculadas que já foi esgotada, nas mesmas bolinhas; o card conta as contas. Fica oculto quando o omp não tem conta do Codex. |
 | **Work-week budget** | `📅 left 21%` | Cada dia útil (de segunda a sexta, a menos que você mude) da janela atual de 7 dias libera uma parte igual da cota semanal, 20% com cinco dias. `left` é a cota liberada e ainda não gasta; `over`, em vermelho, significa que você está gastando à frente da semana. |
 | **Runs out** | `⏳ wk 2d16h` | Na média de uso desde que uma janela do Claude abriu, ela acaba nesse tempo, antes do reset. Aparece a partir de 50% de uso. |
@@ -116,6 +116,7 @@ Abra a paleta de comandos e digite `OMP usage`. As configurações ficam na past
 | **OMP usage: language…** | `en`, `pt-BR`, `es`, `zh-CN`, `ja`, `de` ou `fr`. |
 | **OMP usage: work days per week…** | Quantos dias, contando a partir de segunda, liberam a cota semanal. O padrão `5` significa de segunda a sexta, 20% cada. |
 | **OMP usage: red badge threshold…** | A porcentagem em que uma janela fica vermelha e o aviso de alerta dela dispara (padrão 80). |
+| **OMP usage: omp profile…** | O `omp --profile` cujos logins e sessões os widgets leem (padrão: o do próprio omp). O Tern roda o omp sem o `OMP_PROFILE` do seu shell, então escolha aqui quando suas contas estão em outro perfil. |
 | **OMP usage: reset settings** | Volta aos padrões. |
 | **OMP usage: check for updates** | Consulta o GitHub na hora, mesmo com `updates` desligado. |
 | **OMP usage: dashboard** | Abre o painel, ou foca nele quando esta janela já tem um. |

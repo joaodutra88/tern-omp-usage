@@ -11,7 +11,7 @@ M.PARTS = {
 }
 M.LANGUAGES = { "en", "pt-BR", "es", "zh-CN", "ja", "de", "fr" }
 
-local DEFAULTS = { language = "en", workdays = 5, crit = 0.8 }
+local DEFAULTS = { language = "en", workdays = 5, crit = 0.8, profile = "" }
 
 for name, words in LABELS do
 	if name ~= "en" then
@@ -44,6 +44,15 @@ end
 
 function M.omp_bin(): string
 	return tern.getenv("OMP_USAGE_BIN") or managed_omp() or "omp"
+end
+
+-- omp's argv for `args`, under the chosen omp profile: Tern starts omp without the shell's OMP_PROFILE, so it reads
+-- the default profile's logins and sessions unless the palette picked another.
+function M.argv(bin: string, args: { string }): { string }
+	local profile = M.get("profile")
+	local argv = if profile ~= "" then { bin, "--profile", profile } else { bin }
+	table.move(args, 1, #args, #argv + 1, argv)
+	return argv
 end
 
 function M.get(key: string): any
@@ -129,6 +138,17 @@ local ANSWERS: { [string]: (string) -> (boolean, string) } = {
 		M.set("crit", n / 100)
 		return true, string.format("alert at %d%%", n)
 	end,
+	profile = function(text)
+		if string.lower(text) == "default" then
+			M.set("profile", "")
+			return true, "omp profile: default"
+		end
+		if not string.match(text, "^[%w._-]+$") then
+			return false, "A profile name is letters, digits, '.', '_' or '-' (default: omp's own)"
+		end
+		M.set("profile", text)
+		return true, "omp profile: " .. text
+	end,
 }
 
 local function asking(id: string, title: string, answer: string, opts: () -> PromptOptions)
@@ -163,6 +183,10 @@ function M.commands()
 	end)
 	asking("settings-crit", "OMP usage: red badge threshold…", "crit", function()
 		return { value = tostring(math.floor(M.get("crit") * 100 + 0.5)), placeholder = "percent, 50 to 99" }
+	end)
+	asking("settings-profile", "OMP usage: omp profile…", "profile", function()
+		local profile = M.get("profile")
+		return { value = if profile ~= "" then profile else "default", placeholder = "an omp --profile name, or default" }
 	end)
 	tern.command({
 		id = "settings-reset",

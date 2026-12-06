@@ -143,21 +143,44 @@ local function no_credits(): { [string]: any }
 	return { saved = 0, usable = 0, list = {} }
 end
 
+local CLAUDE_FIELDS = { ["anthropic:5h"] = "five", ["anthropic:7d"] = "week", ["anthropic:7d:fable"] = "fable" }
+
+-- One entry per Claude account omp reports, named by its plan, plus the pool: each window's mean share across the
+-- accounts that have it (omp rotates between them, so the pool is what the budget and forecast spend) and its
+-- earliest reset.
 local function parse_claude(data): { [string]: any }?
-	local report = data.reports and data.reports[1]
-	if not report then
+	local reports = data.reports
+	if not reports or #reports == 0 then
 		return nil
 	end
-	local c: { [string]: any } = { credits = no_credits() }
-	for _, l in report.limits do
-		local key = if l.id == "anthropic:5h" then "five" elseif l.id == "anthropic:7d" then "week"
-			elseif l.id == "anthropic:7d:fable" then "fable" else nil
-		if key then
-			c[key] = num(l.amount.usedFraction)
-			c[key .. "_reset"] = num(l.window.resetsAt)
+	local c: { [string]: any } = { credits = no_credits(), accounts = {} }
+	for i, report in reports do
+		local plan = type(report.metadata) == "table" and report.metadata.subscriptionPlan
+		local a: { [string]: any } = { name = if type(plan) == "string" and plan ~= "" then plan else "#" .. i }
+		for _, l in report.limits or {} do
+			local key = CLAUDE_FIELDS[l.id]
+			if key then
+				a[key] = num(l.amount.usedFraction)
+				a[key .. "_reset"] = num(l.window.resetsAt)
+			end
 		end
+		table.insert(c.accounts, a)
+		read_credits(report.resetCredits, c.credits)
 	end
-	read_credits(report.resetCredits, c.credits)
+	for _, key in CLAUDE_FIELDS do
+		local sum, n = 0, 0
+		for _, a in c.accounts do
+			if a[key] then
+				sum += a[key]
+				n += 1
+			end
+			local at = a[key .. "_reset"]
+			if at and (not c[key .. "_reset"] or at < c[key .. "_reset"]) then
+				c[key .. "_reset"] = at
+			end
+		end
+		c[key] = if n > 0 then sum / n else nil
+	end
 	return c
 end
 
@@ -298,7 +321,7 @@ function M.fetch(invalidate: boolean?)
 	-- Codex starts once Claude answers, so no callback starts two processes: Tern turns off every timer of a
 	-- plugin whose timer callback runs over 50 ms, and on Windows starting a process takes a good part of that.
 	local function fetch_codex()
-		run_json({ OMP, "usage", "--json", "-p", "openai-codex" }, function(data, cx)
+		run_json(config.argv(OMP, { "usage", "--json", "-p", "openai-codex" }), function(data, cx)
 			failed.codex = data == nil
 			if data then
 				read_disabled(data, found)
@@ -319,24 +342,29 @@ function M.fetch(invalidate: boolean?)
 	end
 	local function go()
 		-- nil data means omp failed; an answer with no account for the provider hides its widgets instead.
-		run_json({ OMP, "usage", "--json", "-p", "anthropic" }, function(data, cx)
+		run_json(config.argv(OMP, { "usage", "--json", "-p", "anthropic" }), function(data, cx)
 			failed.claude = data == nil
 			if data then
 				read_disabled(data, found)
 				claude = parse_claude(data)
 				if claude then
-					track("c5", claude.five)
-					track("cwk", claude.week)
-					alert(cx, "c5", "Claude", "5h", claude.five, claude.five_reset)
-					alert(cx, "cwk", "Claude", "wk", claude.week, claude.week_reset)
-					alert(cx, "cf", "Claude", "Fable", claude.fable, claude.fable_reset)
+					local many = #claude.accounts > 1
+					for i, a in claude.accounts do
+						local tag, name = if many then ":" .. i else "", if many then "Claude " .. a.name else "Claude"
+						track("c5" .. tag, a.five)
+						track("cwk" .. tag, a.week)
+						track("cf" .. tag, a.fable)
+						alert(cx, "c5" .. tag, name, "5h", a.five, a.five_reset)
+						alert(cx, "cwk" .. tag, name, "wk", a.week, a.week_reset)
+						alert(cx, "cf" .. tag, name, "Fable", a.fable, a.fable_reset)
+					end
 					credit_alerts(cx, "Claude", claude.credits)
 				end
 			end
 			fetch_codex()
 		end)
 	end
-	if not (invalidate and pcall(tern.process.run, { OMP, "usage", "invalidate" }, { timeout_ms = 30000 }, go)) then
+	if not (invalidate and pcall(tern.process.run, config.argv(OMP, { "usage", "invalidate" }), { timeout_ms = 30000 }, go)) then
 		go()
 	end
 end
@@ -395,7 +423,7 @@ end
 -- Tokens, requests and API-price cost since local midnight, hour by hour and every provider, and the speed and
 -- cache rate of omp's last day, from `omp stats`.
 function M.fetch_today()
-	run_json({ OMP, "stats", "--json" }, function(data)
+	run_json(config.argv(OMP, { "stats", "--json" }), function(data)
 		if not data or not data.timeSeries then
 			return
 		end
@@ -465,18 +493,32 @@ local LIMITS = {
 	{ id = "codex-week", provider = "codex", window = "wk", field = "week", key = "xwk" },
 }
 
--- "5h ●●●●● 46%" and the CSS that colors it: one text, so one gradient clipped to it with hard stops where the
--- characters meet. That needs one cell per character, and the widget bar's font is sans (Tern 0.9.38), so the rule
--- sets the terminal's monospace font.
-local function dots(id: string, window: string, f: number, up: boolean): (string, string)
-	local filled = math.clamp(math.ceil(f * DOTS), 0, DOTS)
-	local share = string.format("%d%%", pct(f)) .. (if up then "↑" else "")
-	local runs = { { utf8.len(window) :: number + 1, LABEL } }
-	for i = 1, DOTS do
-		table.insert(runs, { 1, if i <= filled then STEP[i] else DIM })
+-- "5h ●●●●● 46%" (with several accounts, "5h ●●●●● 46% · ●●●●● 12%") and the CSS that colors it: one text, so one
+-- gradient clipped to it with hard stops where the characters meet. That needs one cell per character, and the
+-- widget bar's font is sans (Tern 0.9.38), so the rule sets the terminal's monospace font.
+local function dots(id: string, window: string, shares: { { f: number?, up: boolean } }): (string, string)
+	local parts, runs = {}, {}
+	local function add(s: string, color: string)
+		table.insert(parts, s)
+		table.insert(runs, { utf8.len(s) :: number, color })
 	end
-	table.insert(runs, { 1 + utf8.len(share) :: number, if f >= config.get("crit") then RED else STEP[math.max(filled, 1)] })
-	local text = window .. " " .. string.rep("●", DOTS) .. " " .. share
+	add(window, LABEL)
+	for i, s in shares do
+		add(if i == 1 then " " else " · ", LABEL)
+		local f = s.f
+		if not f then
+			add("–", DIM)
+		elseif f >= 1 then
+			add(config.labels.locked, RED)
+		else
+			local filled = math.clamp(math.ceil(f * DOTS), 0, DOTS)
+			for d = 1, DOTS do
+				add("●", if d <= filled then STEP[d] else DIM)
+			end
+			add(string.format(" %d%%", pct(f)) .. (if s.up then "↑" else ""), if f >= config.get("crit") then RED else STEP[math.max(filled, 1)])
+		end
+	end
+	local text = table.concat(parts)
 	local total = utf8.len(text) :: number
 	local stops, at = {}, 0
 	for _, r in runs do
@@ -506,7 +548,7 @@ end
 
 -- One limit widget and the CSS rule that paints it: the dots, ↑ when rising, LOCKED and the time to its reset at
 -- 100%, '?' when omp failed. Its card: share used, reset, and with a window span the pace since it opened, against
--- the reset.
+-- the reset. With several Claude accounts, one run of dots per account and a card row (plan, share, reset) each.
 local function limit_view(l: { [string]: any }): (View?, string?)
 	local L = config.labels
 	local who = PROVIDER[l.provider]
@@ -517,6 +559,26 @@ local function limit_view(l: { [string]: any }): (View?, string?)
 			return { text = l.window .. " ?", tone = "error", icon = icon, title = card({ { who.name, L.failed }, L.click_retry }), command = REFRESH }, nil
 		end
 		return nil, nil
+	end
+	if l.provider == "claude" and #p.accounts > 1 then
+		local shares, rows, up = {}, {}, false
+		for i, a in p.accounts do
+			local f, key = a[l.field], l.key .. ":" .. i
+			table.insert(shares, { f = f, up = rising[key] == true })
+			if f then
+				up = up or rising[key] == true
+				local mins = mins_until(a[l.field .. "_reset"])
+				table.insert(rows, { a.name, pct(f) .. "%" .. (if mins then " · " .. hm(mins) else "") })
+			end
+		end
+		if #rows == 0 then
+			return nil, nil
+		end
+		if up then
+			table.insert(rows, L.tip_rising)
+		end
+		local text, rule = dots(l.id, l.window, shares)
+		return { text = text, icon = icon, title = card(rows), command = REFRESH }, rule
 	end
 	local f, reset_ms = p[l.field], p[l.field .. "_reset"]
 	if f == nil then
@@ -546,7 +608,7 @@ local function limit_view(l: { [string]: any }): (View?, string?)
 		view.tone = "error"
 		return view, nil
 	end
-	local text, rule = dots(l.id, l.window, f, rising[l.key] == true)
+	local text, rule = dots(l.id, l.window, { { f = f, up = rising[l.key] == true } })
 	view.text = text
 	return view, rule
 end
