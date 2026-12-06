@@ -10,7 +10,7 @@ type Model = { name: string, cost: number, requests: number, cache: number, tps:
 
 type State = {
 	cx: BlockCx,
-	series: { [string]: { { number } } }?,
+	series: { [string]: { { account: string?, points: { { number } } } } }?,
 	groups: { any }?,
 	models: { since: number, rows: { Model } }?,
 	days: { [string]: any },
@@ -97,7 +97,7 @@ local function load(state: State)
 		local decoded, data = pcall(tern.json.decode, res.stdout)
 		state.failed = not (res.status == 0 and decoded and type(data) == "table" and type(data.entries) == "table")
 		if not state.failed then
-			state.series = history.series(data.entries)
+			state.series = history.account_series(data.entries)
 			state.groups = history.groups(data.entries)
 			state.fetched = os.time()
 		end
@@ -114,20 +114,30 @@ local function pct(f: number): string
 	return string.format("%d%%", math.floor(f * 100 + 0.5))
 end
 
-local function usage_cards(series: { [string]: { { number } } }, groups: { any }): { Node }
+local function spark_of(points: { { number } }): { { any } }
+	local spark: { { any } } = {}
+	for _, p in points do
+		table.insert(spark, { os.date("%m-%d %Hh", p[1]), math.floor(p[2] * 100 + 0.5) })
+	end
+	return spark
+end
+
+-- One meter and sparkline per account of each limit, named by plan when the bar has seen it.
+local function usage_cards(series: { [string]: { { account: string?, points: { { number } } } } }, groups: { any }): { Node }
+	local plans = config.plans()
 	local cards: { Node } = {}
 	for _, group in groups do
 		local rows: { Node } = {}
 		for _, limit in group.limits do
-			local points = series[limit.id]
-			if points and #points > 0 then
-				local now = points[#points][2]
-				local spark: { { any } } = {}
-				for _, p in points do
-					table.insert(spark, { os.date("%m-%d %Hh", p[1]), math.floor(p[2] * 100 + 0.5) })
+			local accounts = series[limit.id] or {}
+			for i, a in accounts do
+				local points = a.points
+				if #points > 0 then
+					local now = points[#points][2]
+					local who = if #accounts > 1 then " · " .. (a.account and plans[a.account] or "#" .. i) else ""
+					table.insert(rows, ui.meter(math.clamp(now, 0, 1), limit.label .. who .. " " .. pct(now)))
+					table.insert(rows, ui.spark(spark_of(points)))
 				end
-				table.insert(rows, ui.meter(math.clamp(now, 0, 1), limit.label .. " " .. pct(now)))
-				table.insert(rows, ui.spark(spark))
 			end
 		end
 		if #rows > 0 then

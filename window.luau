@@ -54,6 +54,23 @@ tern.command({
 	icon = "gauge",
 	run = open_dashboard,
 })
+
+-- A line widget card's last row opens the dashboard.
+tern.on("widget_action", function(ev, cx)
+	if ev.row ~= "panel" or ev.act ~= "open" then
+		return false
+	end
+	open_dashboard(cx)
+	return true
+end)
+
+-- Bench and demo for the line widgets: fixed readings that move one step per call, then back to omp's.
+hidden("lines-sim", function()
+	usage.simulate()
+end)
+hidden("lines-live", function()
+	usage.simulate(true)
+end)
 config.load()
 usage.init(OMP)
 config.commands()

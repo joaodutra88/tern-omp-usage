@@ -82,34 +82,44 @@ function M.groups(entries: { any }): { { name: string, limits: { { id: string, l
 	return out
 end
 
--- Per limit id, `{ hour start (epoch s), used fraction }` oldest first. Accounts of one limit in the same hour
--- are averaged. Only limitId, usedFraction and recordedAt are read: entries also carry emails and account ids.
-function M.series(entries: { any }): { [string]: { { number } } }
-	local sums: { [string]: { [number]: { number } } } = {}
+-- Per limit id, one `{ account, points }` per account in the order the history first saw it, points
+-- `{ hour start (epoch s), used fraction }` oldest first. Only accountId, limitId, usedFraction and recordedAt are
+-- read (entries also carry emails); each hour keeps the account's last reading, `account` nil when omp has no id.
+function M.account_series(entries: { any }): { [string]: { { account: string?, points: { { number } } } } }
+	local by: { [string]: { order: { string }, hours: { [string]: { [number]: { number } } } } } = {}
 	for _, e in entries do
 		local f, at = e.usedFraction, e.recordedAt
 		if type(e.limitId) == "string" and type(f) == "number" and type(at) == "number" then
+			local acct = if type(e.accountId) == "string" then e.accountId else ""
+			local l = by[e.limitId] or { order = {}, hours = {} }
+			by[e.limitId] = l
+			if not l.hours[acct] then
+				l.hours[acct] = {}
+				table.insert(l.order, acct)
+			end
 			local hour = at // 3600000
-			local by_hour = sums[e.limitId] or {}
-			sums[e.limitId] = by_hour
-			local s = by_hour[hour] or { 0, 0 }
-			by_hour[hour] = s
-			s[1] += f
-			s[2] += 1
+			local last = l.hours[acct][hour]
+			if not last or at >= last[2] then
+				l.hours[acct][hour] = { f, at }
+			end
 		end
 	end
-	local out: { [string]: { { number } } } = {}
-	for id, by_hour in sums do
-		local hours: { number } = {}
-		for h in by_hour do
-			table.insert(hours, h)
+	local out = {}
+	for id, l in by do
+		local list = {}
+		for _, acct in l.order do
+			local hours: { number } = {}
+			for h in l.hours[acct] do
+				table.insert(hours, h)
+			end
+			table.sort(hours)
+			local points: { { number } } = {}
+			for _, h in hours do
+				table.insert(points, { h * 3600, l.hours[acct][h][1] })
+			end
+			table.insert(list, { account = if acct ~= "" then acct else nil, points = points })
 		end
-		table.sort(hours)
-		local points: { { number } } = {}
-		for _, h in hours do
-			table.insert(points, { h * 3600, by_hour[h][1] / by_hour[h][2] })
-		end
-		out[id] = points
+		out[id] = list
 	end
 	return out
 end

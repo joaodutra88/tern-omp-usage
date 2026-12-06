@@ -2,6 +2,12 @@
 
 What shipped, what comes next, and the rules every change follows. Ideas and votes go to [Discussions](https://github.com/joaodutra88/tern-omp-usage/discussions); anything marked **good first issue** in [Issues](https://github.com/joaodutra88/tern-omp-usage/issues) is a fine place to start.
 
+## Shipped in 0.8.0
+
+- **Claude lines.** One line per account (up to two) with the even-pace mark and the pace at the reset, a verdict color, and a card with each account's verdict. They slide in when they first appear and move when a reading arrives; the `motion` part turns that off.
+- **Dashboard per account**: a meter and a sparkline per account.
+- **README hero and demo**: an SVG hero and a recording of the real widget bar.
+
 ## Shipped in 0.5.0
 
 - **Widgets.** The usage leaves Tern's **Plugin segments** widget for widgets of its own, one per answer, which people place, order and style in Tern's widget editor. A new feature is a new widget, so an update never changes someone's bar by surprise.
@@ -30,7 +36,8 @@ What shipped, what comes next, and the rules every change follows. Ideas and vot
 ## Next
 
 - [ ] More languages: copy `en` in `labels.luau`, translate, open a pull request.
-- [ ] Rendered images of the widgets in each state (calm, rising, hot, over budget, locked), the dashboard and the alert toasts for the README, from canned `omp` replies.
+- [ ] Rendered images of the text widgets in each state (calm, rising, hot, over budget, locked), the dashboard and the alert toasts, from canned `omp` replies. The line widgets have theirs (`assets/readme/demo.gif`).
+- [ ] Line colors from the Tern theme, so light themes get their own.
 
 ## Rules for every change
 

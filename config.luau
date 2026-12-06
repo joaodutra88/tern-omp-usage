@@ -8,6 +8,7 @@ local M = {}
 M.PARTS = {
 	updates = true,
 	alerts = true,
+	motion = true,
 }
 M.LANGUAGES = { "en", "pt-BR", "es", "zh-CN", "ja", "de", "fr" }
 
@@ -80,6 +81,12 @@ end
 function M.set(key: string, value: any)
 	saved[key] = value
 	store()
+end
+
+-- accountId → plan name ("Max 5x"), learned from `omp usage --json` for the dashboard.
+function M.plans(): { [string]: string }
+	local p = saved.plans
+	return if type(p) == "table" then p else {}
 end
 
 function M.toggle(part: string): boolean
