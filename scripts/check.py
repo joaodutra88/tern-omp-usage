@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ID = "omp-usage"
-LUAU_FILES = ["window.luau", "host.luau", "usage.luau", "config.luau", "labels.luau", "update.luau", "history.luau"]
+LUAU_FILES = ["window.luau", "host.luau", "usage.luau", "lines.luau", "config.luau", "labels.luau", "update.luau", "history.luau"]
 TESTS = sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "tests").glob("*_test.luau"))
 # Tern's CSS engine rejects these and logs a style sheet error.
 BAD_CSS = ["text-shadow", "margin-block", "margin-inline", "padding-block", "padding-inline"]

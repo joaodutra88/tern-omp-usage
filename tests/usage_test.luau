@@ -382,6 +382,71 @@ local function overflow(title: string?): string?
 	end
 	return nil
 end
+-- Two accounts with window lengths, so the line widgets have a pace: 5h resets in 1h (80% of it gone), the week in
+-- 3.5 days (half gone). Max: 5h at 90% runs out, week at 46% is close, Fable at 10%; Team: 5h at 20% is fine, week is
+-- locked, no Fable.
+local function paced(): any
+	local function limit(id: string, f: number, reset_ms: number, dur_ms: number)
+		return { id = id, amount = { usedFraction = f }, window = { resetsAt = reset_ms, durationMs = dur_ms } }
+	end
+	local five_at, week_at = now_ms + 60 * 60000 + 30000, now_ms + 3.5 * DAY + 30000
+	local function report(plan: string, five: number, week: number, fable: number?)
+		local limits = { limit("anthropic:5h", five, five_at, 5 * 3600000), limit("anthropic:7d", week, week_at, 7 * DAY) }
+		if fable then
+			table.insert(limits, limit("anthropic:7d:fable", fable, week_at, 7 * DAY))
+		end
+		return { provider = "anthropic", metadata = { subscriptionPlan = plan }, limits = limits }
+	end
+	return { reports = { report("Max 5x", 0.9, 0.46, 0.1), report("Team 5x", 0.2, 1) }, capacity = {} }
+end
+local function rule_of(id: string): string
+	return string.match(sheets["line-values"] or "", "#widgetbar[^{]*" .. string.gsub(id, "%-", "%%-") .. "'%] {([^}]*)}") or ""
+end
+local function card_line(rows: { any }): string?
+	for _, r in rows do
+		local buttons = 0
+		for _, a in r.actions or {} do
+			buttons += 24 + width(a.label, 6.6)
+		end
+		local w = (if r.label then width(r.label, 6.6) + 8 else 0) + width(r.text, 6.9) + buttons
+		if w > 272 then
+			return (r.label or "") .. " " .. r.text
+		end
+	end
+	return nil
+end
+
+-- Line widgets: each account's share, pace and verdict reach the bar text, the sheet and the card.
+v = render(paced())
+expect(v["line-5h"].text == "5h 90 · 20%" and v["line-5h"].tone == "error", "both shares in omp's order, red when one runs out", v["line-5h"].text)
+expect(v["line-week"].text == "wk 46 · 100%" and v["line-week"].tone == "error", "a locked account turns the week red", v["line-week"].text)
+expect(v["line-5h"].icon == "provider-anthropic" and v["line-fable"].icon == "provider-anthropic", "every line widget carries Claude's logo", v["line-5h"].icon)
+expect(widgets["line-week"].name == "Claude · week" and widgets["line-fable"].name == "Claude · Fable", "the card's head names the window in full", widgets["line-week"].name)
+local five_rule = rule_of("line-5h")
+expect(has(five_rule, "--n: 2") and has(five_rule, "--u1: 0.9000") and has(five_rule, "--u2: 0.2000"), "the lines take each account's share", five_rule)
+expect(has(five_rule, "--p1: 1.0000") and has(five_rule, "--pv1: var(--ou-cut)") and has(five_rule, "--c1: var(--ou-out)"), "a pace past 100% draws the red cut", five_rule)
+expect(has(five_rule, "--p2: 0.2505") and has(five_rule, "--c2: var(--ou-ok)"), "the preview ends where the pace lands", five_rule)
+expect(has(five_rule, "--e1: 0.7983"), "the mark is the share of the window gone", five_rule)
+expect(v["line-fable"].text == "Fable 10%" and has(rule_of("line-fable"), "--n: 1") and not has(rule_of("line-fable"), "--on2"), "Fable draws one line when one account has it", v["line-fable"].text)
+local rows = v["line-5h"].card
+expect(rows[1].label == "Max 5x" and rows[1].text == "90% used · resets in 1h00m", "the card's first row is the account's share and reset", rows[1].text)
+expect(rows[2].text == "Runs out in 26m, 34m before the reset" and rows[2].tone == "error", "then when it runs out", rows[2].text)
+expect(rows[4].text == "At this pace 25% at the reset" and rows[4].tone == "muted", "a fine pace stays muted", rows[4].text)
+expect(rows[#rows].id == "panel" and rows[#rows].actions[1].id == "open", "the last row opens the dashboard", rows[#rows].text)
+expect(v["line-week"].card[4].text == "Locked, frees up in 3d12h", "a locked account says when it frees up", v["line-week"].card[4].text)
+local three = paced()
+table.insert(three.reports, { provider = "anthropic", metadata = { subscriptionPlan = "Pro" }, limits = { three.reports[2].limits[1] } })
+v = render(three)
+expect(v["line-5h"].text == "5h 90 · 20 · 20%" and has(rule_of("line-5h"), "--n: 2") and not has(rule_of("line-5h"), "--u3"), "a third account adds its share to the text, not a line", v["line-5h"].text)
+expect(#v["line-5h"].card == 7, "and its rows to the card", #v["line-5h"].card)
+expect(has(sheets.lines or "", "spring(286ms, 0.2)"), "readings move with the --e-move spring", "")
+config.answer.part("motion")
+v = render(paced())
+expect(not has(sheets.lines, "spring(") and not has(sheets.lines, "animation:"), "the motion switch drops every move", "")
+config.answer.part("motion")
+v = render(paced())
+expect(has(sheets.lines, "animation"), "and turning it on brings them back", "")
+
 local brief_off = { reports = {}, capacity = {}, disabledCredentials = {
 	{ provider = "openai-codex", cause = "oauth refresh failed: 401" },
 } }
@@ -394,6 +459,13 @@ for _, language in config.LANGUAGES do
 		v = render(round[1], round[2])
 		for id, view in v do
 			local line = overflow(view.title)
+			expect(line == nil, language .. ": the " .. id .. " card fits", line)
+		end
+	end
+	v = render(paced())
+	for id, view in v do
+		if string.sub(id, 1, 5) == "line-" then
+			local line = card_line(view.card)
 			expect(line == nil, language .. ": the " .. id .. " card fits", line)
 		end
 	end

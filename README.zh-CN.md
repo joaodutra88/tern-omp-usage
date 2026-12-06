@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/banner.png" width="760" alt="tern-omp-usage：通过 omp 在 Tern 小组件栏中显示 Claude 和 Codex 额度">
+<img src="assets/readme/hero.svg" width="100%" alt="tern-omp-usage：每个 Claude 账户一条线，标出均速位置和按当前速度到重置时的位置，一眼看出哪个账户先用完">
 
 [![check](https://github.com/joaodutra88/tern-omp-usage/actions/workflows/check.yml/badge.svg)](https://github.com/joaodutra88/tern-omp-usage/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/joaodutra88/tern-omp-usage?style=flat)](https://github.com/joaodutra88/tern-omp-usage/stargazers)
 [![Latest release](https://img.shields.io/github/v/release/joaodutra88/tern-omp-usage)](https://github.com/joaodutra88/tern-omp-usage/releases/latest)
 
-一个面向 [omp](https://omp.sh) 用户的 [Tern](https://stencil.so/tern) 插件。它的小组件在 Tern 的小组件栏中显示你的 Claude 和 Codex 订阅额度、本周的预算、已保存的重置，以及今天的 token 用量、费用和速度。点击今天的费用即可打开最近 7 天的仪表盘，涵盖 omp 追踪的所有提供商。
+一个面向 [omp](https://omp.sh) 用户的 [Tern](https://stencil.so/tern) 插件。它把你的 Claude 和 Codex 订阅额度放进 Tern 的小组件栏，并按当前速度告诉你每个 Claude 账户能否撑到额度重置，以及哪个先用完。它还显示本周的预算、已保存的重置，以及今天的 token 用量、费用和速度。点击今天的费用即可打开最近 7 天的仪表盘，涵盖 omp 追踪的所有提供商。
 
 **[安装](#安装)** · **[小组件](#小组件)** · **[配置](#配置)** · **[FAQ](#faq)** · **[贡献](#贡献)**
 
@@ -15,7 +15,7 @@
 
 英文版 README.md 是参考版本，如两者有出入，以英文版为准。
 
-<img src="assets/statusline.png" alt="Tern 小组件栏中的 Claude 和 Codex 用量">
+<img src="assets/readme/demo.gif" width="100%" alt="Tern 小组件栏中的 Claude 线条小组件：新的读数让每个账户的线滑动到对应数值，随后卡片打开，显示每个账户的已用比例、重置时间和结论">
 
 </div>
 
@@ -23,16 +23,34 @@
 
 所有信息都在小组件栏里，工作时一眼就能看到：
 
+- **哪个账户先用完，能不能撑到重置？** 每个 Claude 账户一条线（最多两条；更多账户显示在文字和卡片中）：已用比例、一个标出均速此刻应在位置的标记，以及按当前速度到重置时的位置；如果会在重置前用完，就改为红色虚线。
 - **今天能不能承受一次高负载运行？** 工作周预算：周一到周五每个工作日解锁每周额度的 20%，节假日的份额顺延到之后。
 - **今天花了多少？** 自当地午夜起的 token 数和按 API 价格计算的费用，覆盖 omp 追踪的所有提供商，累计总量可以用图表显示。仪表盘还会显示最近 7 天、本月的数据以及按模型的费用。
 - **有没有已保存的额度重置？** Claude 和 Codex 已保存的用量限制重置、现在可用的数量，以及某个重置变为可用或即将过期时的弹出通知。
-- **什么时候会用完？** 按当前速度，5 小时或每周窗口还要多久会锁定（如果锁定会早于其重置）。窗口达到 80%、被锁定或重新释放时会弹出通知。
+- **还有多久会锁定？** **Runs out** 小组件：按当前速度，5 小时或每周窗口还要多久会锁定（如果锁定会早于其重置）。窗口达到 80%、被锁定或重新释放时会弹出通知。
 - **是不是出了问题？** 有一个小组件只在 omp 出错或关闭某个登录时出现。
 - **Claude 和 Codex 并排显示**，两者都通过 omp 读取，无需再登录任何新账户。
 
 ## 小组件
 
-通过命令面板 › **Edit widgets…** 按任意顺序放置它们。它们都以文本显示；在同一个编辑器里，预算可以改为条形，今天的 token 和费用可以改为图表。颜色跟随你的 Tern 主题。将鼠标悬停在小组件上可查看它的卡片：Tern 自带的悬停卡片，每项详情一行，尺寸适配所有语言。点击会刷新额度，在预算、token、费用和速度小组件上点击则会打开仪表盘。没有内容可显示的小组件会自动隐藏。
+通过命令面板 › **Edit widgets…** 按任意顺序放置它们。将鼠标悬停在小组件上可查看它的卡片：Tern 自带的悬停卡片，每项详情一行。点击圆点小组件会刷新额度，点击预算、token、费用和速度小组件会打开仪表盘。点击 Claude 线条不会刷新；它的卡片最后一行可以打开仪表盘。没有内容可显示的小组件会自动隐藏。
+
+### Claude 线条
+
+**Claude · 5h**、**Claude · 周** 和 **Claude · Fable** 为 omp 中已登录的 Claude 账户各画一条线，顺序与 omp 一致，最多两条；第三个及之后的账户只出现在文字和卡片中（`5h 48 · 33%` 表示两个账户分别用了 48% 和 33%）。它们与圆点小组件（下方的 **Claude 5h**、**Claude wk**）并存，圆点小组件保持不变；在 **Edit widgets…** 中，名称带 `·` 的是线条小组件。
+
+| 线条部分 | 含义 |
+|---|---|
+| 填充 | 窗口的已用比例。速度够用时为绿色，重置时达到 90% 起为黄色，会先用完时为橙色，锁定时为红色。这些颜色是固定的，为深色主题设计。 |
+| 白色标记 | 按均速此刻应在的位置：填充超过标记，说明你的消耗快于均速。 |
+| 蓝色尾巴 | 按当前速度到重置时的位置。窗口过去 5% 后显示，此时速度不再只是噪声。 |
+| 红色虚线 | 如果按当前速度会在重置前用完，蓝色尾巴会变成红色虚线；卡片会说明提前多久。 |
+
+卡片按账户显示已用比例、重置时间和结论（`按此速度，重置时 41%`、`2h29m 后用完，比重置早 13m`、`已锁定，1h10m 后解锁`）；最后一行会打开仪表盘。新的读数会让线在 425 ms 内滑动到对应数值，数字随之滚动；指针悬停时线会变粗。可以用 `motion` 部分关闭动画（见[配置](#配置)）。Fable 仅在你的套餐包含时显示。
+
+### 文本小组件
+
+它们都以文本显示；在同一个编辑器里，预算可以改为条形，今天的 token 和费用可以改为图表。颜色跟随你的 Tern 主题。
 
 | 小组件 | 外观 | 含义 |
 |---|---|---|
@@ -50,7 +68,7 @@
 
 ### 仪表盘
 
-**OMP usage: dashboard**（或点击预算、token 数、费用或速度）会在当前窗格旁边打开一个窗格。它根据 `omp usage --history` 按小时显示最近 7 天 omp 追踪的每一项额度（Claude、Codex、Gemini、xAI、OpenCode Go…）；显示今天、最近 7 天和本月按 API 价格计算的费用，每天一根柱条；并根据 `omp stats` 显示按模型的费用。按 `r` 可重新读取全部数据。
+**OMP usage: dashboard**（或点击预算、token 数、费用或速度）会在当前窗格旁边打开一个窗格。它根据 `omp usage --history` 按小时显示最近 7 天 omp 追踪的每一项额度（Claude、Codex、Gemini、xAI、OpenCode Go…），每个账户一个仪表和一条迷你走势图；显示今天、最近 7 天和本月按 API 价格计算的费用，每天一根柱条；并根据 `omp stats` 显示按模型的费用。按 `r` 可重新读取全部数据。
 
 `omp stats` 只能回溯约一天，因此插件会自行保存每天的总量。一周和一个月的数据从你安装 0.4.0 的那天开始累积。
 
@@ -104,7 +122,7 @@ Install the Tern plugin https://github.com/joaodutra88/tern-omp-usage for me.
 | `GET api.github.com/repos/joaodutra88/tern-omp-usage/releases/latest` | 每台机器每天一次，不使用 token；可通过关闭 `updates` 部分或设置 `OMP_USAGE_NO_UPDATE_CHECK=1` 关闭 |
 | `tern plugin install https://github.com/joaodutra88/tern-omp-usage --force` | 仅在你点击 `⬆` 或运行更新命令时 |
 
-设置、每天的 token 数和费用（供仪表盘使用）、已经提醒过的已保存重置、最近看到的版本，以及 `extras.luau` 的一份副本（在更新前创建）会保存到插件的数据文件夹（`tern.kv`），不会写到其他地方。小组件只读取上述调用缓存的值，因为 Tern 只给小组件的渲染 4 毫秒的时间。
+设置、每个 Claude 账户 id 对应的套餐名（用于在仪表盘中标注）、每天的 token 数和费用（供仪表盘使用）、已经提醒过的已保存重置、最近看到的版本，以及 `extras.luau` 的一份副本（在更新前创建）会保存到插件的数据文件夹（`tern.kv`），不会写到其他地方。小组件只读取上述调用缓存的值，因为 Tern 只给小组件的渲染 4 毫秒的时间。
 
 ## 配置
 
@@ -112,7 +130,7 @@ Install the Tern plugin https://github.com/joaodutra88/tern-omp-usage for me.
 
 | 命令 | 作用 |
 |---|---|
-| **OMP usage: show or hide a part…** | 输入一个部分名称来开启或关闭它：`alerts`（即弹出通知）或 `updates`（每天的版本检查）。小组件栏显示什么，取决于你放置了哪些小组件。 |
+| **OMP usage: show or hide a part…** | 输入一个部分名称来开启或关闭它：`alerts`（即弹出通知）、`updates`（每天的版本检查）或 `motion`（Claude 线条的动画）。小组件栏显示什么，取决于你放置了哪些小组件。 |
 | **OMP usage: language…** | `en`、`pt-BR`、`es`、`zh-CN`、`ja`、`de` 或 `fr`。 |
 | **OMP usage: work days per week…** | 从周一算起，有多少天解锁每周额度。默认值 `5` 表示周一至周五，每天 20%。 |
 | **OMP usage: red badge threshold…** | 窗口变红并触发提醒通知的百分比（默认 80）。 |

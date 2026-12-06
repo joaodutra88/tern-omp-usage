@@ -11,19 +11,23 @@ end
 local HOUR = 3600000
 local t0 = 1792000000 // 3600 * HOUR -- an hour start
 
--- Two Codex accounts in the same hour are averaged; a later hour comes after it; other providers and fields
--- without a number are left out.
-local s = history.series({
-	{ limitId = "openai-codex:primary", usedFraction = 0.2, recordedAt = t0 + 5000, email = "user@example.com" },
-	{ limitId = "openai-codex:primary", usedFraction = 0.6, recordedAt = t0 + 9000 },
+-- Each account keeps its own line, in the order the history saw it, with its last reading of each hour; other
+-- providers and fields without a number are left out.
+local s = history.account_series({
+	{ limitId = "openai-codex:primary", accountId = "a", usedFraction = 0.2, recordedAt = t0 + 5000, email = "user@example.com" },
+	{ limitId = "openai-codex:primary", accountId = "b", usedFraction = 0.6, recordedAt = t0 + 9000 },
+	{ limitId = "openai-codex:primary", accountId = "a", usedFraction = 0.25, recordedAt = t0 + 7000 },
 	{ limitId = "anthropic:5h", usedFraction = 0.9, recordedAt = t0 + HOUR },
 	{ limitId = "anthropic:5h", usedFraction = 0.3, recordedAt = t0 },
 	{ limitId = "anthropic:7d", usedFraction = "x", recordedAt = t0 },
 })
-expect(#s["openai-codex:primary"] == 1, "two accounts in one hour make one point", #s["openai-codex:primary"])
-expect(math.abs(s["openai-codex:primary"][1][2] - 0.4) < 1e-9, "accounts in one hour are averaged", s["openai-codex:primary"][1][2])
-expect(s["anthropic:5h"][1][2] == 0.3 and s["anthropic:5h"][2][2] == 0.9, "points are oldest first", s["anthropic:5h"][1][2])
-expect(s["anthropic:5h"][1][1] == t0 // 1000, "a point starts at its hour, in seconds", s["anthropic:5h"][1][1])
+local codex = s["openai-codex:primary"]
+expect(#codex == 2 and codex[1].account == "a" and codex[2].account == "b", "one line per account, first seen first", #codex)
+expect(#codex[1].points == 1 and codex[1].points[1][2] == 0.25, "an hour keeps the account's last reading", codex[1].points[1][2])
+expect(codex[2].points[1][2] == 0.6, "accounts are never averaged", codex[2].points[1][2])
+local five = s["anthropic:5h"][1]
+expect(five.account == nil and five.points[1][2] == 0.3 and five.points[2][2] == 0.9, "points are oldest first", five.points[1][2])
+expect(five.points[1][1] == t0 // 1000, "a point starts at its hour, in seconds", five.points[1][1])
 expect(s["anthropic:7d"] == nil, "a fraction that is not a number is skipped", s["anthropic:7d"])
 
 -- Costs: noon on the 10th, so the last 7 days run from the 4th; the month counts days 1 to 10 only.

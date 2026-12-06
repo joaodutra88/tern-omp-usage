@@ -2,6 +2,13 @@
 
 Every version `plugin.toml` names has a section here. When that version reaches `main`, CI publishes the section as the GitHub release, and installed copies of the plugin show it.
 
+## 0.8.0
+
+- New widgets **Claude · 5h**, **Claude · week** and **Claude · Fable**: one line per Claude account (up to two; more accounts show in the text and the card), with the share used, a mark where an even pace would be by now, and where the current pace lands at the reset, in red dashes when it runs out first. The color follows the verdict: green when it fits, yellow when close (90% at the reset), orange when it runs out first, red when locked. The dots widgets stay as they were; place the new ones with palette › Edit widgets….
+- Their card has, per account, the share used, the reset and the verdict, and a last row that opens the dashboard.
+- A new reading slides each line to its value in 425 ms and rolls the number; the line thickens under the pointer. New part `motion` in **OMP usage: show or hide a part…** turns the movement off.
+- The dashboard draws one meter and one sparkline per account instead of one averaged line per limit; Claude accounts are named by their plan once the widgets have read them, others by number (`#1`, `#2`).
+
 ## 0.7.0
 
 - Every Claude account omp is signed in to shows: with two or more, each limit widget draws one run of dots per account (`5h ●●●●● 40% · ●●●●● 10%`), in omp's order, and its card has a row per plan with the share and the reset. Before, only the first account showed.

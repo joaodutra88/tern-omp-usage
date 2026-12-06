@@ -3,6 +3,7 @@
 -- bar (tern.chrome.widget): people place the ones they want with palette › Edit widgets….
 local config = require("./config")
 local history = require("./history")
+local lines = require("./lines")
 local M = {}
 
 local P = "plugin.omp-usage."
@@ -157,11 +158,19 @@ local function parse_claude(data): { [string]: any }?
 	for i, report in reports do
 		local plan = type(report.metadata) == "table" and report.metadata.subscriptionPlan
 		local a: { [string]: any } = { name = if type(plan) == "string" and plan ~= "" then plan else "#" .. i }
+		local plans = config.plans()
+		local id = type(report.metadata) == "table" and report.metadata.accountId
+		if type(id) == "string" and plans[id] ~= a.name then
+			-- The dashboard's history knows accounts by id only; it names them with this.
+			plans[id] = a.name
+			config.set("plans", plans)
+		end
 		for _, l in report.limits or {} do
 			local key = CLAUDE_FIELDS[l.id]
 			if key then
 				a[key] = num(l.amount.usedFraction)
 				a[key .. "_reset"] = num(l.window.resetsAt)
+				a[key .. "_dur"] = num(l.window.durationMs)
 			end
 		end
 		table.insert(c.accounts, a)
@@ -617,6 +626,28 @@ end
 -- fetch and on the minute tick (the countdown, a new language or threshold); renders only read `limit_views`.
 local limit_views: { [string]: View } = {}
 local sheet = ""
+local line_views: { [string]: View } = {}
+local line_motion: boolean? = nil
+local line_sheet = ""
+local sim: { { [string]: any } }? = nil -- fixed accounts from the hidden simulate command, instead of omp's
+
+-- The line widgets' views and the sheet that positions their lines: a new reading changes the custom properties and
+-- the transitions in lines.base_css carry each line from the old value to the new one.
+local function paint_lines()
+	local views, vars = lines.render(lines.model(sim or (claude and claude.accounts) or {}, os.time()))
+	line_views = views
+	-- Two sheets: replacing one restarts the animations its rules declare, so the entrance lives in the base sheet,
+	-- which only changes with the motion switch, and each reading only replaces the values.
+	local motion = config.shows("motion")
+	if motion ~= line_motion then
+		line_motion = motion
+		tern.css("lines", lines.base_css(motion))
+	end
+	if vars ~= line_sheet then
+		line_sheet = vars
+		tern.css("line-values", vars)
+	end
+end
 
 function M.paint()
 	local rules = {}
@@ -636,7 +667,41 @@ function M.paint()
 		sheet = next_sheet
 		tern.css("dots", sheet)
 	end
+	paint_lines()
 	tern.chrome.refresh()
+end
+
+-- Hidden bench and demo: two accounts whose shares move one reading per call, through calm, tight, runs out and
+-- locked, then around again.
+local SIM_STEPS = {
+	{ five = { 0.12, 0.30 }, week = { 0.18, 0.40 }, fable = { 0.03, 0.10 } },
+	{ five = { 0.38, 0.34 }, week = { 0.21, 0.53 }, fable = { 0.04, 0.14 } },
+	{ five = { 0.66, 0.37 }, week = { 0.23, 0.55 }, fable = { 0.05, 0.17 } },
+	{ five = { 1.00, 0.41 }, week = { 0.25, 0.62 }, fable = { 0.05, 0.19 } },
+}
+local sim_step = 0
+function M.simulate(off: boolean?)
+	if off then
+		sim, sim_step = nil, 0
+	else
+		sim_step = sim_step % #SIM_STEPS + 1
+		local now = os.time() * 1000
+		local window = {
+			five = { now + 2 * 3600000, 5 * 3600000 },
+			week = { now + 3 * 86400000, 7 * 86400000 },
+			fable = { now + 3 * 86400000, 7 * 86400000 },
+		}
+		local accounts = {}
+		for i, name in { "Max 5x", "Team 5x" } do
+			local a: { [string]: any } = { name = name }
+			for key, shares in SIM_STEPS[sim_step] do
+				a[key], a[key .. "_reset"], a[key .. "_dur"] = shares[i], window[key][1], window[key][2]
+			end
+			table.insert(accounts, a)
+		end
+		sim = accounts
+	end
+	M.paint()
 end
 
 local function windows(ids: { any }): string
@@ -872,6 +937,19 @@ function M.widgets()
 	local all = specs()
 	for i, l in LIMITS do
 		table.insert(all, i, limit_spec(l))
+	end
+	local L = config.labels
+	for _, w in lines.WINDOWS do
+		local id, title = "line-" .. w.id, lines.title(w)
+		table.insert(all, {
+			id = id,
+			name = string.format(L.w_line, title),
+			desc = string.format(L.w_line_desc, w.label),
+			styles = { "bar" },
+			render = function()
+				return line_views[id]
+			end,
+		})
 	end
 	for _, s in all do
 		tern.chrome.widget(s.id, { name = s.name, description = s.desc, styles = s.styles, render = s.render })

@@ -431,6 +431,11 @@ function H.world(opts: { [string]: any }?)
 				w.css = w.css or {}
 				w.css[name] = source
 			end,
+			on = function(event: string, fn)
+				assert(half == "window", "tern.on is window only here")
+				w.handlers = w.handlers or {}
+				w.handlers[event] = fn
+			end,
 			command = function(def)
 				assert(half == "window", "tern.command is window only")
 				w.commands["plugin.omp-usage." .. def.id] = def

@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/banner.png" width="760" alt="tern-omp-usage: limites do Claude e do Codex pelo omp, direto na barra de widgets do Tern">
+<img src="assets/readme/hero.svg" width="100%" alt="tern-omp-usage: uma linha por conta Claude, a marca do ritmo uniforme e onde o ritmo chega no reset, pra você ver qual conta acaba primeiro">
 
 [![check](https://github.com/joaodutra88/tern-omp-usage/actions/workflows/check.yml/badge.svg)](https://github.com/joaodutra88/tern-omp-usage/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/joaodutra88/tern-omp-usage?style=flat)](https://github.com/joaodutra88/tern-omp-usage/stargazers)
 [![Latest release](https://img.shields.io/github/v/release/joaodutra88/tern-omp-usage)](https://github.com/joaodutra88/tern-omp-usage/releases/latest)
 
-Um plugin do [Tern](https://stencil.so/tern) para usuários do [omp](https://omp.sh). Os widgets dele mantêm na barra de widgets do Tern os limites de assinatura do Claude e do Codex, o orçamento da semana, os seus resets salvos e os tokens, o custo e a velocidade de hoje. Clique no custo de hoje para abrir um painel com os últimos 7 dias, com todos os provedores que o omp acompanha.
+Um plugin do [Tern](https://stencil.so/tern) para quem usa o [omp](https://omp.sh). Ele coloca os limites das suas assinaturas Claude e Codex na barra de widgets do Tern e mostra, no ritmo atual, se cada conta Claude aguenta até o limite resetar e qual acaba primeiro. Também mostra o orçamento da semana, os resets salvos e os tokens, o custo e a velocidade de hoje. Clique no custo de hoje para abrir um painel com os últimos 7 dias, com todos os provedores que o omp acompanha.
 
 **[Instalação](#instalação)** · **[Os widgets](#os-widgets)** · **[Configuração](#configuração)** · **[FAQ](#faq)** · **[Contribuindo](#contribuindo)**
 
@@ -15,7 +15,7 @@ Um plugin do [Tern](https://stencil.so/tern) para usuários do [omp](https://omp
 
 O README em inglês é a referência e prevalece se houver diferença.
 
-<img src="assets/statusline.png" alt="Uso do Claude e do Codex na barra de widgets do Tern">
+<img src="assets/readme/demo.gif" width="100%" alt="Os widgets de linha do Claude na barra de widgets do Tern: uma leitura nova desliza a linha de cada conta até o valor, depois o card abre com a parte usada, o reset e o veredito de cada conta">
 
 </div>
 
@@ -23,16 +23,34 @@ O README em inglês é a referência e prevalece se houver diferença.
 
 Tudo fica na barra de widgets, então as respostas estão na tela enquanto você trabalha:
 
+- **Qual conta acaba primeiro, e ela aguenta até o reset?** Uma linha por conta Claude (até duas; as demais aparecem no texto e no card): a parte usada, uma marca de onde o ritmo uniforme estaria agora e onde o ritmo atual chega no reset, tracejada de vermelho quando esse ritmo acaba antes do reset.
 - **Dá pra encarar uma execução pesada hoje?** Um orçamento da semana de trabalho: cada dia útil libera 20% da cota semanal, e a parte de um feriado fica guardada.
 - **Quanto custou hoje?** Tokens e custo ao preço da API desde a meia-noite, em todos os provedores que o omp acompanha, com o total acumulado num gráfico opcional. O painel mostra também os últimos 7 dias, o mês e o custo por modelo.
 - **Tenho um reset guardado?** Resets salvos de limite de uso para Claude e Codex, quantos dá para usar agora, e um aviso quando um fica usável ou está para expirar.
-- **Quando o limite acaba?** No ritmo atual, quanto tempo falta para a janela de 5h ou a semanal travar, quando isso acontece antes do reset. Um aviso aparece quando uma janela chega a 80%, trava ou volta a liberar.
+- **Quanto falta para travar?** O widget **Runs out**: no ritmo atual, quanto tempo falta para a janela de 5h ou a semanal travar, quando isso acontece antes do reset. Um aviso aparece quando uma janela chega a 80%, trava ou volta a liberar.
 - **Tem algo errado?** Um widget que só aparece quando o omp falha ou desliga um login.
 - **Claude e Codex lado a lado**, ambos lidos pelo omp, sem nenhum login novo.
 
 ## Os widgets
 
-Posicione-os pela paleta › **Edit widgets…**, na ordem que quiser. Todos são texto; no mesmo editor o orçamento pode virar barra e os tokens e o custo de hoje, gráfico. As cores seguem o tema do seu Tern. Passe o mouse sobre um widget para ver o card dele: o próprio card de hover do Tern, uma linha por detalhe, dimensionado para caber em todos os idiomas. Um clique atualiza os limites, ou abre o painel a partir do orçamento, dos tokens, do custo e da velocidade. Um widget sem nada para mostrar se esconde.
+Posicione-os pela paleta › **Edit widgets…**, na ordem que quiser. Passe o mouse sobre um widget para ver o card dele: o próprio card de hover do Tern, uma linha por detalhe. Um clique num widget de bolinhas atualiza os limites; no orçamento, nos tokens, no custo ou na velocidade, abre o painel. As linhas do Claude não atualizam com clique: a última linha do card delas abre o painel. Um widget sem nada para mostrar se esconde.
+
+### Linhas do Claude
+
+**Claude · 5h**, **Claude · semana** e **Claude · Fable** desenham uma linha para cada conta Claude logada no omp, na ordem do omp, até duas; da terceira em diante, a conta entra só no texto e no card (`5h 48 · 33%` são duas contas, em 48% e 33%). Elas ficam ao lado dos widgets de bolinhas (**Claude 5h**, **Claude wk**, abaixo), que continuam como eram; no **Edit widgets…**, os de linha são os nomes com `·`.
+
+| Parte da linha | Significado |
+|---|---|
+| Preenchimento | Parte da janela já usada. Verde enquanto o ritmo dá até o reset, amarelo a partir de 90% no reset, laranja quando acaba antes, vermelho quando trava. Essas cores são fixas, feitas para temas escuros. |
+| Marca branca | Onde o ritmo uniforme estaria agora: preenchimento além da marca quer dizer que você está gastando mais rápido que o ritmo uniforme. |
+| Cauda azul | Onde o ritmo atual chega no reset. Aparece a partir de 5% da janela, quando o ritmo deixa de ser ruído. |
+| Tracejado vermelho | A cauda azul vira tracejado vermelho quando o ritmo acaba antes do reset; o card diz quanto tempo antes. |
+
+O card mostra, por conta, a parte usada, o reset e o veredito (`Nesse ritmo, 41% no reset`, `Acaba em 2h29m, 13m antes do reset`, `Travado, libera em 1h10m`); a última linha abre o painel. Uma leitura nova desliza a linha até o valor em 425 ms e os dígitos giram até o número novo; a linha engrossa quando você passa o mouse por cima. Desligue o movimento com a parte `motion` (veja [Configuração](#configuração)). Fable só aparece quando o seu plano tem.
+
+### Widgets de texto
+
+Todos são texto; no mesmo editor o orçamento pode virar barra e os tokens e o custo de hoje, gráfico. As cores seguem o tema do seu Tern.
 
 | Widget | Aparência | Significado |
 |---|---|---|
@@ -50,7 +68,7 @@ Os alertas chegam como avisos: uma janela que atinge o limite do selo vermelho, 
 
 ### Painel
 
-**OMP usage: dashboard** (ou um clique no orçamento, nos tokens, no custo ou na velocidade) abre um painel ao lado do que você está usando. Ele mostra, hora a hora, nos últimos 7 dias, cada limite que o omp acompanha (Claude, Codex, Gemini, xAI, OpenCode Go…), a partir de `omp usage --history`; o custo ao preço da API de hoje, dos últimos 7 dias e do mês, com uma barra por dia; e o custo por modelo, a partir de `omp stats`. Aperte `r` para ler tudo de novo.
+**OMP usage: dashboard** (ou um clique no orçamento, nos tokens, no custo ou na velocidade) abre um painel ao lado do que você está usando. Ele mostra, hora a hora, nos últimos 7 dias, cada limite que o omp acompanha (Claude, Codex, Gemini, xAI, OpenCode Go…), a partir de `omp usage --history`, com um medidor e uma sparkline por conta; o custo ao preço da API de hoje, dos últimos 7 dias e do mês, com uma barra por dia; e o custo por modelo, a partir de `omp stats`. Aperte `r` para ler tudo de novo.
 
 O `omp stats` só guarda cerca de um dia, então o plugin registra o total de cada dia por conta própria. A semana e o mês vão se completando a partir do dia em que você instala a 0.4.0.
 
@@ -104,7 +122,7 @@ O plugin não lê credenciais. Ele executa o omp e faz uma única requisição d
 | `GET api.github.com/repos/joaodutra88/tern-omp-usage/releases/latest` | Uma vez por dia por máquina, sem token; desligue com a parte `updates` ou com `OMP_USAGE_NO_UPDATE_CHECK=1` |
 | `tern plugin install https://github.com/joaodutra88/tern-omp-usage --force` | Só quando você clica em `⬆` ou roda o comando de atualização |
 
-As configurações, os tokens e o custo de cada dia (para o painel), os resets salvos que já foram avisados, a última versão vista e uma cópia do seu `extras.luau` (feita antes de uma atualização) vão para a pasta de dados do plugin (`tern.kv`), e para nenhum outro lugar. Um widget só lê os valores em cache dessas chamadas, porque o Tern dá 4 ms para a renderização dele.
+As configurações, o nome do plano de cada id de conta Claude (para nomear as linhas do painel), os tokens e o custo de cada dia (para o painel), os resets salvos que já foram avisados, a última versão vista e uma cópia do seu `extras.luau` (feita antes de uma atualização) vão para a pasta de dados do plugin (`tern.kv`), e para nenhum outro lugar. Um widget só lê os valores em cache dessas chamadas, porque o Tern dá 4 ms para a renderização dele.
 
 ## Configuração
 
@@ -112,7 +130,7 @@ Abra a paleta de comandos e digite `OMP usage`. As configurações ficam na past
 
 | Comando | O que faz |
 |---|---|
-| **OMP usage: show or hide a part…** | Digite uma parte para ligar ou desligar: `alerts` (os avisos) ou `updates` (a consulta diária de versão). O que a barra mostra depende dos widgets que você posiciona. |
+| **OMP usage: show or hide a part…** | Digite uma parte para ligar ou desligar: `alerts` (os avisos), `updates` (a consulta diária de versão) ou `motion` (o movimento das linhas do Claude). O que a barra mostra depende dos widgets que você posiciona. |
 | **OMP usage: language…** | `en`, `pt-BR`, `es`, `zh-CN`, `ja`, `de` ou `fr`. |
 | **OMP usage: work days per week…** | Quantos dias, contando a partir de segunda, liberam a cota semanal. O padrão `5` significa de segunda a sexta, 20% cada. |
 | **OMP usage: red badge threshold…** | A porcentagem em que uma janela fica vermelha e o aviso de alerta dela dispara (padrão 80). |

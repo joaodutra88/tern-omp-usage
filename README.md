@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="assets/banner.png" width="760" alt="tern-omp-usage: Claude and Codex limits from omp, right in Tern's widget bar">
+<img src="assets/readme/hero.svg" width="100%" alt="tern-omp-usage: one line per Claude account, the even-pace mark and where the pace lands at the reset, so you see which account runs out first">
 
 [![check](https://github.com/joaodutra88/tern-omp-usage/actions/workflows/check.yml/badge.svg)](https://github.com/joaodutra88/tern-omp-usage/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/joaodutra88/tern-omp-usage?style=flat)](https://github.com/joaodutra88/tern-omp-usage/stargazers)
 [![Latest release](https://img.shields.io/github/v/release/joaodutra88/tern-omp-usage)](https://github.com/joaodutra88/tern-omp-usage/releases/latest)
 
-A [Tern](https://stencil.so/tern) plugin for [omp](https://omp.sh) users. Its widgets keep your Claude and Codex subscription limits, this week's budget, your saved resets and today's tokens, cost and speed in Tern's widget bar. Click today's cost for a dashboard of the last 7 days, with every provider omp tracks.
+A [Tern](https://stencil.so/tern) plugin for [omp](https://omp.sh) users. It puts your Claude and Codex subscription limits in Tern's widget bar and tells you, at your current pace, whether each Claude account lasts until its limit resets, and which one runs out first. It also shows this week's budget, saved resets, and today's tokens, cost and speed. Click today's cost for a dashboard of the last 7 days, with every provider omp tracks.
 
 **[Install](#install)** · **[The widgets](#the-widgets)** · **[Configuration](#configuration)** · **[FAQ](#faq)** · **[Contributing](#contributing)**
 
 **English** | [Português](README.pt-BR.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-<img src="assets/statusline.png" alt="Claude and Codex usage in Tern's widget bar">
+<img src="assets/readme/demo.gif" width="100%" alt="The Claude line widgets in Tern's widget bar: a new reading slides each account's line to its value, then the card opens with every account's share, reset and verdict">
 
 </div>
 
@@ -21,16 +21,34 @@ A [Tern](https://stencil.so/tern) plugin for [omp](https://omp.sh) users. Its wi
 
 Everything stays in the widget bar, so the answers are on screen while you work:
 
+- **Which account runs out first, and does it last until the reset?** One line per Claude account (up to two; more show in the text and the card): the share used, a mark where an even pace would be by now, and where the current pace lands at the reset, in red dashes when that pace runs out before the reset.
 - **Can I afford a heavy run today?** A work-week budget: each weekday unlocks 20% of the weekly quota, and a holiday's share carries over.
 - **What did today cost?** Tokens and API-price cost since midnight, across every provider omp tracks, with the running total as an optional graph. The dashboard adds the last 7 days, this month and the cost by model.
 - **Do I have a reset saved?** Saved usage-limit resets for Claude and Codex, how many you can use now, and a toast when one becomes usable or is about to expire.
-- **When do I run out?** At the current pace, how long until the 5h or weekly window locks, when that comes before its reset. A toast when a window hits 80%, locks or frees up again.
+- **How long until it locks?** The **Runs out** widget: at the current pace, how long until the 5h or weekly window locks, when that comes before its reset. A toast when a window hits 80%, locks or frees up again.
 - **Is something wrong?** A widget that only shows up when omp fails or turns a login off.
 - **Claude and Codex side by side**, both read through omp, with nothing new to sign in to.
 
 ## The widgets
 
-Place them with palette › **Edit widgets…**, in any order. Each one is text; in the same editor the budget can turn into a bar and today's tokens and cost into a graph. Colors follow your Tern theme. Hover a widget for its card: Tern's own hover card, one row per detail, sized to fit in every language. A click refreshes the limits, or opens the dashboard from the budget, tokens, cost and speed. A widget with nothing to say hides itself.
+Place them with palette › **Edit widgets…**, in any order. Hover a widget for its card: Tern's own hover card, one row per detail. A click on a dots widget refreshes the limits; on the budget, tokens, cost or speed it opens the dashboard. The Claude lines don't refresh on click: their card's last row opens the dashboard. A widget with nothing to say hides itself.
+
+### Claude lines
+
+**Claude · 5h**, **Claude · week** and **Claude · Fable** draw a line for each Claude account omp is signed in to, in omp's order, up to two; a third account and beyond add their share to the text and the card (`5h 48 · 33%` is two accounts, at 48% and 33%). They sit beside the dots widgets (**Claude 5h**, **Claude wk**, below), which stay as they were; in **Edit widgets…** the line ones are the names with `·`.
+
+| Part of the line | Meaning |
+|---|---|
+| Fill | Share of the window used. Green while the pace fits, yellow from 90% at the reset, orange when it runs out first, red when locked. These colors are fixed, made for dark themes. |
+| White mark | Where an even pace would be by now: fill past the mark means you are spending faster than an even pace. |
+| Blue tail | Where the current pace lands at the reset. Shows from 5% into the window, when the pace stops being noise. |
+| Red dashes | The blue tail turns into red dashes when the pace runs out before the reset; the card says how long before. |
+
+The card has, per account, the share used, the reset, and the verdict (`At this pace 41% at the reset`, `Runs out in 2h29m, 13m before the reset`, `Locked, frees up in 1h10m`); its last row opens the dashboard. A new reading slides the line to its value in 425 ms and the number rolls; the line thickens while you point at it. Turn the motion off with the `motion` part (see [Configuration](#configuration)). Fable shows only when your plan has it.
+
+### Text widgets
+
+Each one is text; in the same editor the budget can turn into a bar and today's tokens and cost into a graph. Colors follow your Tern theme.
 
 | Widget | Looks like | Meaning |
 |---|---|---|
@@ -48,7 +66,7 @@ Alerts come as toasts: a window reaching the red-badge threshold, locking or fre
 
 ### Dashboard
 
-**OMP usage: dashboard** (or a click on the budget, tokens, cost or speed) opens a pane beside the one you are in. It shows every limit omp tracks hour by hour over the last 7 days (Claude, Codex, Gemini, xAI, OpenCode Go…), from `omp usage --history`; the API-price cost of today, the last 7 days and this month, with a bar per day; and the cost by model from `omp stats`. Press `r` to read it all again.
+**OMP usage: dashboard** (or a click on the budget, tokens, cost or speed) opens a pane beside the one you are in. It shows every limit omp tracks hour by hour over the last 7 days (Claude, Codex, Gemini, xAI, OpenCode Go…), from `omp usage --history`, with a meter and a sparkline per account; the API-price cost of today, the last 7 days and this month, with a bar per day; and the cost by model from `omp stats`. Press `r` to read it all again.
 
 `omp stats` only goes back about a day, so the plugin keeps each day's total itself. The week and the month fill in from the day you install 0.4.0.
 
@@ -102,7 +120,7 @@ The plugin reads no credentials. It runs omp, and makes one network request of i
 | `GET api.github.com/repos/joaodutra88/tern-omp-usage/releases/latest` | Once a day per machine, no token; off with the `updates` part or `OMP_USAGE_NO_UPDATE_CHECK=1` |
 | `tern plugin install https://github.com/joaodutra88/tern-omp-usage --force` | Only when you click `⬆` or run the update command |
 
-Settings, each day's tokens and cost (for the dashboard), the saved resets already warned about, the last release seen and a copy of your `extras.luau` (made before an update) go to the plugin's data folder (`tern.kv`), nowhere else. A widget only reads values cached by those calls, because Tern gives its render 4 ms.
+Settings, the plan name of each Claude account id (to label the dashboard), each day's tokens and cost (for the dashboard), the saved resets already warned about, the last release seen and a copy of your `extras.luau` (made before an update) go to the plugin's data folder (`tern.kv`), nowhere else. A widget only reads values cached by those calls, because Tern gives its render 4 ms.
 
 ## Configuration
 
@@ -110,7 +128,7 @@ Open the command palette and type `OMP usage`. Settings are kept in the plugin's
 
 | Command | Does |
 |---|---|
-| **OMP usage: show or hide a part…** | Type a part to turn it on or off: `alerts` (the toasts) or `updates` (the daily release check). What the bar shows is up to the widgets you place. |
+| **OMP usage: show or hide a part…** | Type a part to turn it on or off: `alerts` (the toasts), `updates` (the daily release check) or `motion` (the Claude lines' movement). What the bar shows is up to the widgets you place. |
 | **OMP usage: language…** | `en`, `pt-BR`, `es`, `zh-CN`, `ja`, `de` or `fr`. |
 | **OMP usage: work days per week…** | How many days, counted from Monday, unlock the weekly quota. The default `5` means Monday to Friday, 20% each. |
 | **OMP usage: red badge threshold…** | The percentage where a window turns red and its alert toast fires (default 80). |
