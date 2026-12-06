@@ -205,6 +205,26 @@ expect(v["codex-5h"] == nil and v["codex-week"] == nil, "Codex should hide when 
 expect(v.health == nil, "a provider without an account is not a problem", text)
 expect(v["claude-5h"] ~= nil, "Claude stays when only Codex has no account", text)
 
+-- Two Claude accounts: each limit shows one run of dots per account, in omp's order, and its card a row per plan;
+-- the budget spends the pool (the mean, 60% of the week), and a locked account reads LOCKED in its place.
+local function two_accounts(five2: number, week2: number): any
+	local two = claude(0.4, 0.2, now_ms + 7 * DAY)
+	local second = claude(five2, week2, now_ms + 7 * DAY).reports[1]
+	two.reports[1].metadata = { subscriptionPlan = "Max 5x" }
+	second.metadata = { subscriptionPlan = "Team 5x" }
+	table.insert(two.reports, second)
+	return two
+end
+v, text = render(two_accounts(0.1, 1))
+expect(v["claude-5h"].text == "5h ●●●●● 40% · ●●●●● 10%" and v["claude-5h"].icon == "provider-anthropic", "one run of dots per account", v["claude-5h"].text)
+expect(v["claude-week"].text == "wk ●●●●● 20% · LOCKED", "a locked account reads LOCKED beside the other", v["claude-week"].text)
+expect(has(v["claude-week"].title, "Max 5x: 20% · ") and has(v["claude-week"].title, "Team 5x: 100% · "), "the card has a row per plan", v["claude-week"].title)
+expect(has(rule("claude-week"), "#ef4444") and has(rule("claude-week"), "100.000%"), "the lock is painted red", rule("claude-week"))
+expect(has(v.budget.title, "Week used: 60%") and v.budget.tone == "error", "the budget spends the pool", v.budget.title)
+expect(v["claude-fable"] == nil, "Fable stays hidden when no account has it", text)
+v = render(two_accounts(0.15, 1))
+expect(v["claude-5h"].text == "5h ●●●●● 40% · ●●●●● 15%↑", "each account earns its own arrow", v["claude-5h"].text)
+
 -- Settings: each answer is what the palette prompt receives.
 local function settle(answer: string, input: string): boolean
 	local ok = config.answer[answer](input)
@@ -230,6 +250,16 @@ usage.widgets()
 
 expect(not settle("part", "codex"), "the widget bar places the limits now, so they are not parts")
 expect(not settle("part", "weather"), "an unknown part is refused")
+
+-- An omp profile: every omp call carries --profile (the fake answers only those), and "default" drops it again.
+expect(settle("profile", "pessoal"), "a profile name is taken")
+expect(not settle("profile", "a b"), "a name with a space is refused")
+replies["--profile pessoal usage --json -p anthropic"] = two_accounts(0.1, 0.2)
+replies["--profile pessoal usage --json -p openai-codex"] = codex
+usage.fetch()
+local c5p = widgets["claude-5h"].render(nil)
+expect(c5p and c5p.text == "5h ●●●●● 40% · ●●●●● 10%", "the profile's accounts show", c5p and c5p.text)
+expect(settle("profile", "default") and config.argv("omp", { "stats" })[2] == "stats", "default runs omp without --profile")
 
 -- Window started two days ago: three days so far; with all 7 days counting, 3/7 of the quota is unlocked.
 settle("workdays", "7")
@@ -360,7 +390,7 @@ local busy_week = claude(0.9, 0.5, now_ms + 5 * DAY, {
 }, { availableCount = 2, redeemableCount = 1, credits = { credit("c3", true, later), credit("c4", false, later) } })
 for _, language in config.LANGUAGES do
 	settle("language", language)
-	for _, round in { { claude(0.4, 0.45, now_ms + 5 * DAY) }, { busy_week }, { claude(0.5, 1, now_ms + 7 * DAY), brief_off } } do
+	for _, round in { { claude(0.4, 0.45, now_ms + 5 * DAY) }, { busy_week }, { claude(0.5, 1, now_ms + 7 * DAY), brief_off }, { two_accounts(0.9, 0.5) } } do
 		v = render(round[1], round[2])
 		for id, view in v do
 			local line = overflow(view.title)

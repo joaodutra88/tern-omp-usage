@@ -35,7 +35,7 @@ You are helping someone use, change or report a problem with **tern-omp-usage**,
 
 ## What the user can configure
 
-The palette: `OMP usage: show or hide a part…` (`alerts`, `updates`), `language…`, `work days per week…`, `red badge threshold…`, `reset settings`, `check for updates`, `update to the latest version`, `what's new`, `dashboard` (settings in `tern.kv`, kept across updates). Which widgets show, in what order and style, is Tern's widget editor (palette › Edit widgets…). The `OMP_USAGE_BIN` environment variable for the `omp` path and `OMP_USAGE_NO_UPDATE_CHECK=1` to stop the release check; personal widgets in an untracked `extras.luau` (shape in the README). Point users there before suggesting a fork.
+The palette: `OMP usage: show or hide a part…` (`alerts`, `updates`), `language…`, `work days per week…`, `red badge threshold…`, `omp profile…` (adds `--profile` to every omp call), `reset settings`, `check for updates`, `update to the latest version`, `what's new`, `dashboard` (settings in `tern.kv`, kept across updates). Which widgets show, in what order and style, is Tern's widget editor (palette › Edit widgets…). The `OMP_USAGE_BIN` environment variable for the `omp` path and `OMP_USAGE_NO_UPDATE_CHECK=1` to stop the release check; personal widgets in an untracked `extras.luau` (shape in the README). Point users there before suggesting a fork.
 
 ## Before you propose a change
 

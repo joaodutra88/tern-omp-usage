@@ -34,7 +34,7 @@ Place them with palette › **Edit widgets…**, in any order. Each one is text;
 
 | Widget | Looks like | Meaning |
 |---|---|---|
-| **Claude 5h**, **Claude wk**, **Claude Fable** | `5h ●●○○○ 40%` | Share of the window used: five dots fill from green to red, and the percentage takes the color of the last dot reached, red from the red-badge threshold (80% unless you change it). `↑` when it rose 3 points or more since the last reading, 5 minutes earlier. At 100% it reads `LOCKED` with the time until it frees up. The card has the share used, the reset and, from 10 minutes into the window, when it runs out at the average pace so far, with the verdict: the reset comes first, or it runs out so long before it. Only 5h carries the provider's icon. Fable shows only when your plan has it. |
+| **Claude 5h**, **Claude wk**, **Claude Fable** | `5h ●●○○○ 40%` | Share of the window used: five dots fill from green to red, and the percentage takes the color of the last dot reached, red from the red-badge threshold (80% unless you change it). `↑` when it rose 3 points or more since the last reading, 5 minutes earlier. At 100% it reads `LOCKED` with the time until it frees up. The card has the share used, the reset and, from 10 minutes into the window, when it runs out at the average pace so far, with the verdict: the reset comes first, or it runs out so long before it. Only 5h carries the provider's icon. Fable shows only when your plan has it. With two or more Claude accounts in omp, one run of dots per account (`5h ●○○○○ 9% · ●○○○○ 10%`, in omp's order), and the card has a row per plan with its share and reset. |
 | **Codex 5h**, **Codex wk** | `5h ●●○○○ 25%` | Share of your linked Codex accounts used up, in the same dots; the card counts the accounts. Hidden when omp has no Codex account. |
 | **Work-week budget** | `📅 left 21%` | Each work day (Monday to Friday unless you change it) of the current 7-day window unlocks an equal share of the weekly quota, 20% with five days. `left` is quota unlocked and not spent yet; `over`, in red, means you are spending ahead of the week. |
 | **Runs out** | `⏳ wk 2d16h` | At the average pace since a Claude window opened, it runs out in this long, before its reset. Shows from 50% used. |
@@ -114,6 +114,7 @@ Open the command palette and type `OMP usage`. Settings are kept in the plugin's
 | **OMP usage: language…** | `en`, `pt-BR`, `es`, `zh-CN`, `ja`, `de` or `fr`. |
 | **OMP usage: work days per week…** | How many days, counted from Monday, unlock the weekly quota. The default `5` means Monday to Friday, 20% each. |
 | **OMP usage: red badge threshold…** | The percentage where a window turns red and its alert toast fires (default 80). |
+| **OMP usage: omp profile…** | The `omp --profile` whose logins and sessions the widgets read (default: omp's own). Tern starts omp without your shell's `OMP_PROFILE`, so pick it here when your accounts live in another profile. |
 | **OMP usage: reset settings** | Back to the defaults. |
 | **OMP usage: check for updates** | Asks GitHub now, even with `updates` off. |
 | **OMP usage: dashboard** | Opens the dashboard, or focuses it when this window already has one. |

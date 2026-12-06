@@ -81,14 +81,19 @@ tern.timer(2000, function(cx)
 end)
 tern.timer(TICK_MS, function()
 	-- The countdown moves without new data, and another window may have changed a setting; a new language renames
-	-- the widgets in the gallery. usage.paint() also redraws the bar.
-	local language = config.get("language")
+	-- the widgets in the gallery, a new omp profile fetches its accounts now. usage.paint() also redraws the bar.
+	local language, profile = config.get("language"), config.get("profile")
 	every(TICK_MS, function()
 		config.load()
 		if config.get("language") ~= language then
 			language = config.get("language")
 			usage.widgets()
 			update.widget()
+		end
+		if config.get("profile") ~= profile then
+			profile = config.get("profile")
+			usage.fetch(true)
+			tern.timer(1000, usage.fetch_today)
 		end
 		usage.paint()
 	end)
