@@ -161,4 +161,89 @@ function M.week_tokens(days: { [string]: any }, now: number): number
 	return total
 end
 
+local AVG = { "avgTokensPerSecond", "avgTtft", "cacheRate", "cacheSavings" }
+
+local function n(x: any): number
+	return if type(x) == "number" then x else 0
+end
+
+-- Adds one reply's requests to `acc`, and its averages weighted by them; `averaged` turns the sums back.
+local function weigh(acc: { [string]: any }, from: { [string]: any })
+	local reqs = n(from.totalRequests)
+	acc.totalRequests = (acc.totalRequests or 0) + reqs
+	for _, k in AVG do
+		if type(from[k]) == "number" then
+			acc[k] = (acc[k] or 0) + from[k] * reqs
+		end
+	end
+end
+
+local function averaged(acc: { [string]: any }): { [string]: any }
+	for _, k in AVG do
+		if acc[k] then
+			acc[k] = if acc.totalRequests > 0 then acc[k] / acc.totalRequests else nil
+		end
+	end
+	return acc
+end
+
+-- One `omp stats --json` reply out of every profile's: hours and models added up, speed, latency and cache rates
+-- averaged by requests, the earliest first request. One reply comes back as it is.
+function M.merge_stats(replies: { any }): any?
+	if #replies <= 1 then
+		return replies[1]
+	end
+	local hours: { [number]: { [string]: number } } = {}
+	local series: { { [string]: number } } = {}
+	local models: { [string]: { [string]: any } } = {}
+	local rows: { { [string]: any } } = {}
+	local overall: { [string]: any } = {}
+	local first: number? = nil
+	for _, r in replies do
+		for _, b in (if type(r.timeSeries) == "table" then r.timeSeries else {}) do
+			local at = type(b) == "table" and b.timestamp
+			if type(at) == "number" then
+				local h = hours[at]
+				if not h then
+					h = { timestamp = at, tokens = 0, cost = 0, requests = 0 }
+					hours[at] = h
+					table.insert(series, h)
+				end
+				h.tokens += n(b.tokens)
+				h.cost += n(b.cost)
+				h.requests += n(b.requests)
+			end
+		end
+		for _, m in (if type(r.byModel) == "table" then r.byModel else {}) do
+			if type(m) == "table" and type(m.model) == "string" then
+				local key = m.model .. "\0" .. tostring(m.provider)
+				local acc = models[key]
+				if not acc then
+					acc = { model = m.model, provider = m.provider, totalCost = 0 }
+					models[key] = acc
+					table.insert(rows, acc)
+				end
+				acc.totalCost += n(m.totalCost)
+				weigh(acc, m)
+			end
+		end
+		if type(r.overall) == "table" then
+			weigh(overall, r.overall)
+			local f = r.overall.firstTimestamp
+			if type(f) == "number" and (not first or f < first) then
+				first = f
+			end
+		end
+	end
+	table.sort(series, function(a, b)
+		return a.timestamp < b.timestamp
+	end)
+	for _, acc in rows do
+		averaged(acc)
+	end
+	overall = averaged(overall)
+	overall.firstTimestamp = first
+	return { overall = overall, timeSeries = series, byModel = rows }
+end
+
 return M

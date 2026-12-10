@@ -15,6 +15,7 @@ local store: { [string]: any } = {}
 local widgets: { [string]: any } = {}
 local sheets: { [string]: string } = {}
 
+local profiles: { string }? = nil -- what ~/.omp/profiles lists; nil when it doesn't exist
 local toasts: { { string } } = {}
 local window_cx = {
 	toast = function(_self, level: string, text: string, sub: string?)
@@ -23,6 +24,18 @@ local window_cx = {
 }
 
 local fake = {
+	getenv = function(name: string): string?
+		return if name == "USERPROFILE" then "C:/Users/test" else nil
+	end,
+	fs = {
+		list = function(path: string): { string }
+			assert(path == "C:/Users/test/.omp/profiles", "profiles listed from " .. path)
+			return profiles or error("fs.list " .. path .. ": No such file or directory")
+		end,
+		exists = function(path: string): boolean
+			return path ~= "C:/Users/test/.omp/profiles/notes/agent"
+		end,
+	},
 	kv = {
 		get = function(key: string)
 			return store[key]
@@ -106,7 +119,7 @@ local codex = {
 }
 
 local stats = {
-	overall = { avgTokensPerSecond = 78.9, avgTtft = 2770, cacheRate = 0.99, cacheSavings = 0.89, firstTimestamp = now_ms - DAY },
+	overall = { totalRequests = 300, avgTokensPerSecond = 78.9, avgTtft = 2770, cacheRate = 0.99, cacheSavings = 0.89, firstTimestamp = now_ms - DAY },
 	timeSeries = {
 		{ timestamp = midnight_ms - 3600000, tokens = 9000000, cost = 80, requests = 900 },
 		{ timestamp = now_ms, tokens = 1500000, cost = 12.4, requests = 120 },
@@ -183,6 +196,19 @@ expect(v.today.text == "🔥 2M" and v.cost.text == "💸 $12", "today's tokens 
 expect(#v.cost.series >= 42 and v.cost.series[#v.cost.series] == 1, "the cost graph spans its width and ends at the day's total", #v.cost.series)
 expect(v.speed.text == "⚡ 79 tok/s · ♻ 99%" and v.speed.value == 0.99, "speed and cache rate", v.speed and v.speed.text)
 expect(v.health == nil and v.forecast == nil, "no problem and no forecast under 50%", text)
+
+-- Sessions in other omp profiles count too: each profile under ~/.omp/profiles with an agent folder adds its stats
+-- (`notes` has none, `a b` isn't a profile name), and speed and cache average by requests.
+profiles = { "bot", "notes", "a b" }
+replies["--profile bot stats --json"] = {
+	overall = { totalRequests = 100, avgTokensPerSecond = 50, avgTtft = 1000, cacheRate = 0.9, cacheSavings = 0.5, firstTimestamp = now_ms },
+	timeSeries = { { timestamp = now_ms, tokens = 2500000, cost = 7.6, requests = 80 } },
+}
+v, text = render(claude(0.4, 0, now_ms + 7 * DAY))
+expect(v.today.text == "🔥 4M" and v.cost.text == "💸 $20", "today adds up the default profile and bot", text)
+expect(has(v.today.title, "Requests today: 200"), "requests add up too", v.today.title)
+expect(v.speed.text == "⚡ 72 tok/s · ♻ 97%", "speed and cache weighted by requests", v.speed.text)
+profiles = nil
 
 -- A rise of 3 points or more between two fetches earns the arrow; holding still drops it.
 v = render(claude(0.45, 0, now_ms + 7 * DAY))

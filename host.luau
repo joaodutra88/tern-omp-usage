@@ -74,20 +74,16 @@ local function load(state: State)
 	local ok, days = pcall(tern.kv.get, "days")
 	state.days = if ok and type(days) == "table" then days else {}
 	local function stats()
-		local started = pcall(tern.process.run, config.argv(OMP, { "stats", "--json" }), { timeout_ms = 60000 }, function(res)
+		config.stats(OMP, function(data)
 			if not alive(state) then
 				return
 			end
 			state.loading = false
-			local decoded, data = pcall(tern.json.decode, res.stdout)
-			if res.status == 0 and decoded then
+			if data then
 				state.models = read_models(data)
 			end
 			state.cx:render()
 		end)
-		if not started then
-			state.loading = false
-		end
 	end
 	local argv = config.argv(OMP, { "usage", "--history", "--json", "--days", "7" })
 	local started = pcall(tern.process.run, argv, { timeout_ms = 60000 }, function(res)

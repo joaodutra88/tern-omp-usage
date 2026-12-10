@@ -2,6 +2,10 @@
 
 Every version `plugin.toml` names has a section here. When that version reaches `main`, CI publishes the section as the GitHub release, and installed copies of the plugin show it.
 
+## 0.8.1
+
+- **Tokens today**, **Cost today**, **Speed** and the dashboard's cost by model add up every omp profile: the default one and each under `~/.omp/profiles`. Before, they read only the profile picked in **OMP usage: omp profile…**, so a day spent in another profile showed a fraction of its tokens. That setting now picks where the limits and their history come from.
+
 ## 0.8.0
 
 - New widgets **Claude · 5h**, **Claude · week** and **Claude · Fable**: one line per Claude account (up to two; more accounts show in the text and the card), with the share used, a mark where an even pace would be by now, and where the current pace lands at the reset, in red dashes when it runs out first. The color follows the verdict: green when it fits, yellow when close (90% at the reset), orange when it runs out first, red when locked. The dots widgets stay as they were; place the new ones with palette › Edit widgets….

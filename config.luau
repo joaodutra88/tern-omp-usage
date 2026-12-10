@@ -1,5 +1,6 @@
 -- Settings changed from the palette, kept in tern.kv (the plugin's data folder) so a reinstall or update keeps them.
 local LABELS = require("./labels")
+local history = require("./history")
 
 local M = {}
 
@@ -54,6 +55,46 @@ function M.argv(bin: string, args: { string }): { string }
 	local argv = if profile ~= "" then { bin, "--profile", profile } else { bin }
 	table.move(args, 1, #args, #argv + 1, argv)
 	return argv
+end
+
+-- `omp stats` reads one profile's sessions, and sessions spread across profiles (the default one and each under
+-- ~/.omp/profiles), so tokens and cost add up all of them; the limits keep the profile picked above.
+function M.stats_argvs(bin: string): { { string } }
+	local runs = { { bin, "stats", "--json" } }
+	local home = tern.getenv("USERPROFILE") or tern.getenv("HOME")
+	local root = (home or "") .. "/.omp/profiles"
+	local ok, names = pcall(tern.fs.list, root)
+	for _, name in (if home and ok then names else {}) do
+		if string.match(name, "^[%w._-]+$") and tern.fs.exists(root .. "/" .. name .. "/agent") then
+			table.insert(runs, { bin, "--profile", name, "stats", "--json" })
+		end
+	end
+	return runs
+end
+
+-- Every profile's `omp stats --json`, one after another (one process per callback, as Tern's 50 ms budget asks),
+-- merged; `done` gets nil when none answered.
+function M.stats(bin: string, done: (any?) -> ())
+	local runs, got, i = M.stats_argvs(bin), {}, 0
+	local function step()
+		i += 1
+		local argv = runs[i]
+		if not argv then
+			done(history.merge_stats(got))
+			return
+		end
+		local started = pcall(tern.process.run, argv, { timeout_ms = 60000 }, function(res)
+			local ok, data = pcall(tern.json.decode, res.stdout)
+			if res.status == 0 and ok and type(data) == "table" then
+				table.insert(got, data)
+			end
+			step()
+		end)
+		if not started then
+			step()
+		end
+	end
+	step()
 end
 
 function M.get(key: string): any

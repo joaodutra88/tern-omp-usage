@@ -430,9 +430,9 @@ local function running(xs: { number }): { number }
 end
 
 -- Tokens, requests and API-price cost since local midnight, hour by hour and every provider, and the speed and
--- cache rate of omp's last day, from `omp stats`.
+-- cache rate of omp's last day, from `omp stats` of every profile.
 function M.fetch_today()
-	run_json(config.argv(OMP, { "stats", "--json" }), function(data)
+	config.stats(OMP, function(data)
 		if not data or not data.timeSeries then
 			return
 		end

@@ -134,7 +134,7 @@ Install the Tern plugin https://github.com/joaodutra88/tern-omp-usage for me.
 | **OMP usage: language…** | `en`、`pt-BR`、`es`、`zh-CN`、`ja`、`de` 或 `fr`。 |
 | **OMP usage: work days per week…** | 从周一算起，有多少天解锁每周额度。默认值 `5` 表示周一至周五，每天 20%。 |
 | **OMP usage: red badge threshold…** | 窗口变红并触发提醒通知的百分比（默认 80）。 |
-| **OMP usage: omp profile…** | 小组件读取其登录和会话的 `omp --profile`（默认：omp 自己的）。Tern 启动 omp 时不带你 shell 的 `OMP_PROFILE`，所以账号在其他配置文件中时在这里选择。 |
+| **OMP usage: omp profile…** | 限额及其历史读取其登录的 `omp --profile`（默认：omp 自己的）。Tern 启动 omp 时不带你 shell 的 `OMP_PROFILE`，所以账号在其他配置文件中时在这里选择。令牌、费用和速度汇总所有配置文件。 |
 | **OMP usage: reset settings** | 恢复默认设置。 |
 | **OMP usage: check for updates** | 立即向 GitHub 查询，即使 `updates` 已关闭。 |
 | **OMP usage: dashboard** | 打开仪表盘；如果当前窗口已有仪表盘，则切换到它。 |

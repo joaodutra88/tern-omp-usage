@@ -134,7 +134,7 @@ Install the Tern plugin https://github.com/joaodutra88/tern-omp-usage for me.
 | **OMP usage: language…** | `en`、`pt-BR`、`es`、`zh-CN`、`ja`、`de`、`fr`。 |
 | **OMP usage: work days per week…** | 月曜から数えて何日が週間クォータを解放するか。既定の `5` は月曜から金曜で、1 日 20% ずつです。 |
 | **OMP usage: red badge threshold…** | ウィンドウが赤くなり、そのアラートのトーストが出るパーセンテージ(既定値 80)。 |
-| **OMP usage: omp profile…** | ウィジェットがログインとセッションを読む `omp --profile`(既定値: omp 自身のもの)。Tern はシェルの `OMP_PROFILE` なしで omp を起動するので、アカウントが別のプロファイルにある場合はここで選びます。 |
+| **OMP usage: omp profile…** | 上限とその履歴がログインを読む `omp --profile`(既定値: omp 自身のもの)。Tern はシェルの `OMP_PROFILE` なしで omp を起動するので、アカウントが別のプロファイルにある場合はここで選びます。トークン、コスト、速度はすべてのプロファイルを合算します。 |
 | **OMP usage: reset settings** | 既定値に戻します。 |
 | **OMP usage: check for updates** | `updates` をオフにしていても、今すぐ GitHub に確認します。 |
 | **OMP usage: dashboard** | ダッシュボードを開きます。このウィンドウにすでにある場合はそこにフォーカスします。 |

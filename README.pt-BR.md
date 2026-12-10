@@ -134,7 +134,7 @@ Abra a paleta de comandos e digite `OMP usage`. As configurações ficam na past
 | **OMP usage: language…** | `en`, `pt-BR`, `es`, `zh-CN`, `ja`, `de` ou `fr`. |
 | **OMP usage: work days per week…** | Quantos dias, contando a partir de segunda, liberam a cota semanal. O padrão `5` significa de segunda a sexta, 20% cada. |
 | **OMP usage: red badge threshold…** | A porcentagem em que uma janela fica vermelha e o aviso de alerta dela dispara (padrão 80). |
-| **OMP usage: omp profile…** | O `omp --profile` cujos logins e sessões os widgets leem (padrão: o do próprio omp). O Tern roda o omp sem o `OMP_PROFILE` do seu shell, então escolha aqui quando suas contas estão em outro perfil. |
+| **OMP usage: omp profile…** | O `omp --profile` cujos logins os limites e o histórico deles leem (padrão: o do próprio omp). O Tern roda o omp sem o `OMP_PROFILE` do seu shell, então escolha aqui quando suas contas estão em outro perfil. Tokens, custo e velocidade somam todos os perfis. |
 | **OMP usage: reset settings** | Volta aos padrões. |
 | **OMP usage: check for updates** | Consulta o GitHub na hora, mesmo com `updates` desligado. |
 | **OMP usage: dashboard** | Abre o painel, ou foca nele quando esta janela já tem um. |

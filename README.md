@@ -132,7 +132,7 @@ Open the command palette and type `OMP usage`. Settings are kept in the plugin's
 | **OMP usage: language…** | `en`, `pt-BR`, `es`, `zh-CN`, `ja`, `de` or `fr`. |
 | **OMP usage: work days per week…** | How many days, counted from Monday, unlock the weekly quota. The default `5` means Monday to Friday, 20% each. |
 | **OMP usage: red badge threshold…** | The percentage where a window turns red and its alert toast fires (default 80). |
-| **OMP usage: omp profile…** | The `omp --profile` whose logins and sessions the widgets read (default: omp's own). Tern starts omp without your shell's `OMP_PROFILE`, so pick it here when your accounts live in another profile. |
+| **OMP usage: omp profile…** | The `omp --profile` whose logins the limits and their history read (default: omp's own). Tern starts omp without your shell's `OMP_PROFILE`, so pick it here when your accounts live in another profile. Tokens, cost and speed add up every profile. |
 | **OMP usage: reset settings** | Back to the defaults. |
 | **OMP usage: check for updates** | Asks GitHub now, even with `updates` off. |
 | **OMP usage: dashboard** | Opens the dashboard, or focuses it when this window already has one. |
