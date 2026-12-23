@@ -35,6 +35,40 @@ do
 	clean(w)
 end
 
+-- A kv.json Tern can't read or write (corrupt, disk full): the widgets still fill in, nothing raises, and what was
+-- saved before is intact once the file is back.
+do
+	local yesterday = os.date("%Y-%m-%d", os.time() - 86400) :: string
+	local today = os.date("%Y-%m-%d") :: string
+	local function saved_world(): any
+		local w = H.world()
+		w.kv = { days = { [yesterday] = { tokens = 5, cost = 3 } }, settings = { language = "pt-BR" } }
+		return w
+	end
+
+	local w = saved_world()
+	w.kv_fail = { get = true, set = true }
+	w:load()
+	w:run(10000)
+	local text = w:bar()
+	expect(has(text, "11%") and has(text, "$12"), "limits and today's cost show without kv.json", text)
+	expect(#w.logs > 0, "the log says what wasn't saved")
+	w.kv_fail = {}
+	w:run(2 * H.FETCH_MS)
+	expect(w.kv.days[yesterday] and w.kv.days[today].cost == 12.4, "the history goes on from where it was")
+	expect(has(w:bar(), "sobra"), "the language comes back with the file", w:bar())
+	clean(w)
+
+	-- Only the read fails: a write now would put today alone, or the plans alone, over what was saved.
+	w = saved_world()
+	w.kv_fail = { get = true }
+	w:load()
+	w:run(10000)
+	expect(w.kv.days[yesterday] ~= nil, "unread days aren't replaced")
+	expect(w.kv.settings.language == "pt-BR", "unread settings aren't replaced", w.kv.settings.language)
+	clean(w)
+end
+
 -- A provider with no account is hidden; an omp that can't start shows the warning instead of stale numbers.
 do
 	local w = H.world()

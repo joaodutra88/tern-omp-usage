@@ -22,6 +22,7 @@ for name, words in LABELS do
 end
 
 local saved: { [string]: any } = {}
+local unread = false -- the last read of the settings failed, so `saved` may miss some that are in kv.json
 M.labels = LABELS.en
 
 -- Tern's app and daemon may not inherit the shell PATH, so prefer the omp that Tern itself manages.
@@ -107,15 +108,30 @@ function M.shows(part: string): boolean
 	return if v == nil then M.PARTS[part] == true else v == true
 end
 
+-- For what the plugin saves on its own: Tern raises when kv.json can't be read or written, and that would stop the
+-- round that was filling the widgets. False when nothing was saved. Settings picked in the palette use `store`, which
+-- raises, so nobody is told a setting was kept when it wasn't.
+function M.keep(key: string, value: any): boolean
+	local ok, err = pcall(tern.kv.set, key, value)
+	if not ok then
+		tern.log.warn("cannot save " .. key .. ": " .. tostring(err))
+	end
+	return ok
+end
+
 local function store()
 	tern.kv.set("settings", saved)
 	M.labels = LABELS[M.get("language")] or LABELS.en
 end
 
--- Reads the store again; call it at load or from a timer, never from the status formatter (4 ms).
+-- Reads the store again; call it at load or from a timer, never from the status formatter (4 ms). A failed read keeps
+-- the settings already in memory.
 function M.load()
 	local ok, v = pcall(tern.kv.get, "settings")
-	saved = if ok and type(v) == "table" then v else {}
+	unread = not ok
+	if ok then
+		saved = if type(v) == "table" then v else {}
+	end
 	M.labels = LABELS[M.get("language")] or LABELS.en
 end
 
@@ -128,6 +144,14 @@ end
 function M.plans(): { [string]: string }
 	local p = saved.plans
 	return if type(p) == "table" then p else {}
+end
+
+-- Unread settings stay unsaved: writing now would replace them with the plans alone.
+function M.learn_plans(plans: { [string]: string })
+	saved.plans = plans
+	if not unread then
+		M.keep("settings", saved)
+	end
 end
 
 function M.toggle(part: string): boolean

@@ -51,8 +51,7 @@ end
 
 -- One toast per new version, across windows and restarts.
 local function announce(cx: any)
-	if cx and latest and M.available() and kv("notified") ~= latest.version then
-		tern.kv.set("notified", latest.version)
+	if cx and latest and M.available() and kv("notified") ~= latest.version and config.keep("notified", latest.version) then
 		cx:toast("info", string.format(config.labels.update_ready, latest.version), config.labels.update_how)
 	end
 end
@@ -80,7 +79,7 @@ function M.check(force: boolean?, cx: any?)
 		local answered = res.status == 200 and ok and type(data) == "table" and type(data.tag_name) == "string"
 		if answered then
 			latest = { version = (string.gsub(data.tag_name, "^v", "")), url = tostring(data.html_url), checked_at = os.time() }
-			tern.kv.set("update", latest)
+			config.keep("update", latest)
 		end
 		local where = later or cx
 		if force and where and not answered then
@@ -153,10 +152,9 @@ end
 -- 0.5.0 it says where the usage went: the bar shows it only once its widgets are placed.
 function M.greet(cx: any)
 	local seen = kv("seen_version")
-	if seen == M.VERSION then
+	if seen == M.VERSION or not config.keep("seen_version", M.VERSION) then
 		return
 	end
-	tern.kv.set("seen_version", M.VERSION)
 	if seen ~= nil then
 		local sub = if M.newer("0.5.0", seen) then config.labels.widgets_moved else config.labels.whats_new
 		cx:toast("success", string.format(config.labels.updated, M.VERSION), sub)

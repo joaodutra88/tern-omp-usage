@@ -163,7 +163,7 @@ local function parse_claude(data): { [string]: any }?
 		if type(id) == "string" and plans[id] ~= a.name then
 			-- The dashboard's history knows accounts by id only; it names them with this.
 			plans[id] = a.name
-			config.set("plans", plans)
+			config.learn_plans(plans)
 		end
 		for _, l in report.limits or {} do
 			local key = CLAUDE_FIELDS[l.id]
@@ -285,10 +285,11 @@ local function credit_alerts(cx: any, name: string, credits: { [string]: any })
 		if at and at - os.time() < EXPIRING_S then
 			local ok, saved = pcall(tern.kv.get, "expiring")
 			local warned = if ok and type(saved) == "table" then saved else {}
-			if not warned[c.id] then
+			if ok and not warned[c.id] then
 				warned[c.id] = true
-				tern.kv.set("expiring", warned)
-				cx:toast("info", string.format(L.alert_reset_expiring, name, os.date("%d/%m %H:%M", at)))
+				if config.keep("expiring", warned) then
+					cx:toast("info", string.format(L.alert_reset_expiring, name, os.date("%d/%m %H:%M", at)))
+				end
 			end
 		end
 	end
@@ -386,12 +387,17 @@ local function midnight(): number
 	return now - (t.hour * 3600 + t.min * 60 + t.sec)
 end
 
+local kept_days: { [string]: any } = {} -- the days last read, for a round that can't read kv.json
+
 -- Keeps each day's total in tern.kv for the dashboard's week and month (`omp stats` only goes back about a day);
--- returns every day kept.
+-- returns every day kept. Days that couldn't be read aren't written either: today alone would replace them.
 local function record_day(tokens: number, cost: number): { [string]: any }
 	local key = os.date("%Y-%m-%d") :: string
-	local ok, days = pcall(tern.kv.get, "days")
-	days = if ok and type(days) == "table" then days else {}
+	local ok, read = pcall(tern.kv.get, "days")
+	if ok then
+		kept_days = if type(read) == "table" then read else {}
+	end
+	local days = kept_days
 	local d = days[key]
 	if type(d) == "table" and d.tokens == tokens and d.cost == cost then
 		return days
@@ -403,7 +409,9 @@ local function record_day(tokens: number, cost: number): { [string]: any }
 			days[k] = nil
 		end
 	end
-	tern.kv.set("days", days)
+	if ok then
+		config.keep("days", days)
+	end
 	return days
 end
 

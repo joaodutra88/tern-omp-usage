@@ -207,6 +207,8 @@ function H.world(opts: { [string]: any }?)
 		files = copy(SOURCES), -- the package folder
 		data = {}, -- the data folder (kv.json lives in w.kv)
 		kv = {},
+		kv_fail = {}, -- `get` and/or `set` = true: that call raises, as Tern does when kv.json can't be read or written
+		logs = {},
 		vars = { C5 = 0.11, CWK = 0.2, CF = 0.03, X5 = 0, XWK = 0, VERSION = "0.0.1" },
 		replies = {}, -- argv after the binary, joined by spaces → fixture text (overrides the defaults)
 		omp_missing = false,
@@ -343,13 +345,24 @@ function H.world(opts: { [string]: any }?)
 			end,
 			plugin = { id = "omp-usage", dir = PLUGIN_DIR, data = DATA_DIR },
 			json = { decode = decode },
+			log = {
+				warn = function(text: string)
+					table.insert(w.logs, text)
+				end,
+			},
 			kv = {
 				get = function(key: string): any
 					count("io")
+					if w.kv_fail.get then
+						error("expected value at line 1 column 1")
+					end
 					return copy(w.kv[key])
 				end,
 				set = function(key: string, value: any)
 					count("io")
+					if w.kv_fail.set then
+						error("expected value at line 1 column 1")
+					end
 					w.kv[key] = copy(value)
 				end,
 			},

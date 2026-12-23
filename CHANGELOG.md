@@ -2,6 +2,11 @@
 
 Every version `plugin.toml` names has a section here. When that version reaches `main`, CI publishes the section as the GitHub release, and installed copies of the plugin show it.
 
+## 0.8.2
+
+- When Tern can't read or write the plugin's saved data (`kv.json` corrupt, disk full), the widgets keep updating. Before, **Tokens today**, **Cost today** and **Speed** stopped until the file was fixed. Tern's log says what wasn't saved.
+- A read that fails no longer lets the next save replace the cost history or the settings with only the newest values.
+
 ## 0.8.1
 
 - **Tokens today**, **Cost today**, **Speed** and the dashboard's cost by model add up every omp profile: the default one and each under `~/.omp/profiles`. Before, they read only the profile picked in **OMP usage: omp profile…**, so a day spent in another profile showed a fraction of its tokens. That setting now picks where the limits and their history come from.
